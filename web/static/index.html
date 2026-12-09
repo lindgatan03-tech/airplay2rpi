@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f0f10">
@@ -22,6 +22,7 @@
     --danger: #e5534b;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body, button, input { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
   main { max-width: 480px; margin: 0 auto;
@@ -356,6 +357,15 @@ async function init() {
     $('setChev').classList.toggle('open', open);
     if (open) loadSettings();
   };
+
+  // Stoppa iOS dubbeltrycks- och nypzoom
+  let lastTouch = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastTouch < 350) e.preventDefault();
+    lastTouch = now;
+  }, {passive: false});
+  document.addEventListener('gesturestart', e => e.preventDefault());
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   startPolling();
