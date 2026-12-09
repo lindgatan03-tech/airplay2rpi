@@ -64,11 +64,13 @@ def main():
         p = tv_power()
         if p is None:
             misses += 1
-            if misses >= 3:          # registreringen kan ha tappats, t.ex. efter omkoppling
+            if misses % 3 == 0:      # registreringen kan ha tappats, t.ex. efter omkoppling
                 register()
-                misses = 0
         else:
             misses = 0
+        # En Samsung i djup standby svarar ofta inte alls på CEC:
+        # två missade svar i rad räknas därför som avstängd.
+        if p is not None or misses >= 2:
             now = 'on' if p in ('on', 'to-on') else 'off'
             # kräv två lika avläsningar i rad innan vi agerar
             if now != state and now == pending:
@@ -83,6 +85,9 @@ def main():
                 except Exception as e:
                     log(f'Fel mot NAD: {e}')
             pending = now
+        if p != getattr(main, 'last', 'x'):
+            log(f'TV svarar: {p}')
+            main.last = p
         time.sleep(POLL)
 
 
