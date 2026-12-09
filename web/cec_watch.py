@@ -4,7 +4,7 @@
 TV:n slås på  -> NAD på, källa tv_source
 TV:n stängs av -> NAD av, men bara om tv_source fortfarande är vald
 """
-import json, os, re, subprocess, time
+import glob, json, os, re, subprocess, time
 from nadlib import NAD
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,7 +20,30 @@ def log(msg):
     print(msg, flush=True)
 
 
+def phys_addr():
+    try:
+        r = subprocess.run(['cec-ctl', '-d', DEV], capture_output=True, text=True, timeout=10)
+    except subprocess.TimeoutExpired:
+        return None
+    m = re.search(r'Physical Address\s*:\s*(\S+)', r.stdout)
+    return m.group(1) if m else None
+
+
+def reprobe_hdmi():
+    """Be DRM-drivern läsa in TV:n (EDID) igen. Efter lång djup standby
+    missar Pi:n ibland att TV:n vaknat, och CEC-adressen fastnar på f.f.f.f."""
+    for st in glob.glob('/sys/class/drm/card*-HDMI-A-1/status'):
+        try:
+            with open(st, 'w') as f:
+                f.write('detect')
+        except OSError:
+            pass
+
+
 def register():
+    if phys_addr() in (None, 'f.f.f.f'):
+        reprobe_hdmi()
+        time.sleep(2)
     subprocess.run(['cec-ctl', '-d', DEV, '--playback', '--osd-name', 'airplay2rpi'],
                    capture_output=True, timeout=10)
 
