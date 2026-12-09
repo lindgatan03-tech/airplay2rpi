@@ -12,6 +12,26 @@ nad = NAD()
 
 STATUS_KEYS = ['Power', 'Source', 'Volume', 'Mute', 'ListeningMode', 'Dimmer']
 
+# Inställningar som T737 (svarar som T747, MCU-V1.03) svarar på.
+# step = stega med +/-, toggle = On/Off, cycle = bläddra med +/-
+SETTINGS = [
+    {'key': 'Bass',                 'label': 'Bas',                 'group': 'Ton',       'type': 'step', 'unit': 'dB'},
+    {'key': 'Treble',               'label': 'Diskant',             'group': 'Ton',       'type': 'step', 'unit': 'dB'},
+    {'key': 'ToneDefeat',           'label': 'Tone defeat',         'group': 'Ton',       'type': 'toggle'},
+    {'key': 'Dolby.DRC',            'label': 'Dolby DRC',           'group': 'Ljud',      'type': 'cycle'},
+    {'key': 'Level.Left',           'label': 'Vänster',             'group': 'Kanalnivå', 'type': 'step', 'unit': 'dB'},
+    {'key': 'Level.Right',          'label': 'Höger',               'group': 'Kanalnivå', 'type': 'step', 'unit': 'dB'},
+    {'key': 'Level.Center',         'label': 'Center',              'group': 'Kanalnivå', 'type': 'step', 'unit': 'dB'},
+    {'key': 'Level.Sub',            'label': 'Subwoofer',           'group': 'Kanalnivå', 'type': 'step', 'unit': 'dB'},
+    {'key': 'Speaker.Front.Config', 'label': 'Fronthögtalare',      'group': 'Högtalare', 'type': 'cycle'},
+    {'key': 'Speaker.Sub',          'label': 'Subwoofer',           'group': 'Högtalare', 'type': 'cycle'},
+    {'key': 'Distance.Left',        'label': 'Avstånd vänster',     'group': 'Högtalare', 'type': 'step'},
+    {'key': 'Distance.Sub',         'label': 'Avstånd sub',         'group': 'Högtalare', 'type': 'step'},
+    {'key': 'Sleep',                'label': 'Insomningstimer',     'group': 'Övrigt',    'type': 'cycle'},
+    {'key': 'Dimmer',               'label': 'Dämpad display',      'group': 'Övrigt',    'type': 'toggle'},
+]
+SETTING_KEYS = {s['key']: s for s in SETTINGS}
+
 # Bara dessa kommandon tas emot från webben
 ALLOWED = [
     r'Main\.Power=(On|Off)',
@@ -50,6 +70,43 @@ def status():
     except Exception as e:  # kabeln urdragen e.d.
         st = {'ok': False, 'error': str(e)}
     return jsonify(st)
+
+
+@app.get('/api/settings')
+def settings():
+    try:
+        vals = nad.get_many([s['key'] for s in SETTINGS] + ['Model', 'Version'])
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
+    items = []
+    for s in SETTINGS:
+        v = vals.get(s['key'])
+        if v is not None and v != 'Unknown':
+            items.append({**s, 'value': v.strip()})
+    return jsonify({'ok': True, 'items': items,
+                    'model': vals.get('Model'), 'version': vals.get('Version')})
+
+
+@app.post('/api/setting')
+def setting():
+    data = request.get_json(silent=True) or {}
+    key, op = str(data.get('key', '')), str(data.get('op', ''))
+    s = SETTING_KEYS.get(key)
+    if not s or op not in ('+', '-', 'On', 'Off'):
+        return jsonify({'ok': False, 'error': 'Okänd inställning'}), 400
+    try:
+        if op in ('On', 'Off'):
+            nad.send(f'Main.{key}={op}')
+            v = nad.get(key)
+            if v != op:                       # tar den inte emot =, prova att växla
+                nad.send(f'Main.{key}+')
+                v = nad.get(key)
+        else:
+            nad.send(f'Main.{key}{op}')
+            v = nad.get(key)
+        return jsonify({'ok': True, 'value': (v or '').strip()})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
 
 
 @app.post('/api/cmd')
