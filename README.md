@@ -7,7 +7,8 @@ AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (HDMI) elle
 - Raspberry Pi OS Lite 32-bit (Trixie), kärna 6.18
 - NQPTP och Shairport Sync 5.6.3 med AirPlay 2, byggda från källkod
 - Syns som **airplay2rpi** i AirPlay. Volymen styrs på receivern/högtalaren.
-- Återstår: RS232-styrning av T737 (power, källa, volym) och Home Assistant.
+- RS232-styrning via UGREEN USB-RS232-kabel (PL2303, DB9-hane rakt i T737). Receivern svarar som `T747`.
+- Återstår: Home Assistant.
 
 ## Installation
 
@@ -21,6 +22,17 @@ AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (HDMI) elle
    ./scripts/install.sh hdmi      # eller: analog
    sudo reboot                    # krävs första gången i HDMI-läge
    ```
+
+## RS232-styrning av NAD T737
+
+UGREEN-kabelns DB9-hane går rakt i T737:ans DB9-hona (ingen adapter, ingen nollmodem) och dyker upp som `/dev/ttyUSB0`. Protokollet är NAD:s ASCII-kommandon, 115200 8N1, t.ex. `Main.Power=On`, `Main.Source=2`, `Main.Volume=-25`.
+
+```bash
+./scripts/setup-nad-control.sh   # installerar nad.py och aktiverar HDMI-läget med automatik
+nad.py status                    # visa Power, Source, Volume, Mute
+```
+
+När AirPlay börjar spela slår `nad.py on` på receivern (med Mute), väljer källa 2, sätter volymen −25 dB och släpper Mute. Tio minuter efter sista uppspelningen stänger `nad.py off` av receivern, men bara om källa 2 fortfarande är vald. Källa och startvolym ändras högst upp i `scripts/nad.py`.
 
 ## Byta ljudutgång
 
@@ -51,3 +63,5 @@ Kontroll efter omstart: `wc -c /sys/class/drm/card0-HDMI-A-1/edid` ska visa 256.
 | `firmware/edid-nad.bin` | Egen EDID med HDMI-ljudstöd |
 | `scripts/install.sh` | Installerar allt från ett nytt kort |
 | `scripts/switch-output.sh` | Byter mellan HDMI och analog utgång |
+| `scripts/nad.py` | Styr T737 via RS232: on, off, status |
+| `scripts/setup-nad-control.sh` | Installerar RS232-styrningen och automatiken |
