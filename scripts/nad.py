@@ -23,6 +23,23 @@ def cmd(c, wait=0.3):
     time.sleep(wait)
     return s.read(200).decode(errors='ignore')
 
+def step_volume(target, max_steps=90):
+    """T737 tar inte emot Main.Volume=<värde>, så stega med +/-."""
+    cur = get('Volume')
+    for _ in range(max_steps):
+        try:
+            cur_f = float(cur)
+        except (TypeError, ValueError):
+            return
+        if abs(cur_f - target) < 0.5:
+            return
+        step = '+' if cur_f < target else '-'
+        cmd(f'Main.Volume{step}', wait=0.15)
+        new = get('Volume')
+        if new == cur:
+            return
+        cur = new
+
 def get(key):
     for line in cmd(f'Main.{key}?').replace('\n', '\r').split('\r'):
         if line.startswith(f'Main.{key}='):
@@ -42,7 +59,7 @@ if action == 'on':
         time.sleep(2)
         cmd(f'Main.Source={SOURCE}')
         time.sleep(2)                       # låt HDMI synka
-        cmd(f'Main.Volume={VOL}')
+        step_volume(VOL)
         cmd('Main.Mute=Off')
     elif get('Source') != str(SOURCE):
         cmd('Main.Mute=On')

@@ -7,6 +7,8 @@ import fcntl, time, serial
 from contextlib import contextmanager
 
 PORT = '/dev/ttyUSB0'
+# T737/T747 svarar inte på Main.Volume=<värde>, bara på Volume+ och Volume-
+ABSOLUTE_VOLUME = False
 LOCK = '/run/lock/nad-serial.lock'
 
 
@@ -71,7 +73,8 @@ class NAD:
                 return None
 
         with _locked(), self._open() as s:
-            for form in (f'{target:.0f}', f'{target:.1f}'):
+            cur = parse(self._exchange(s, 'Main.Volume?', 'Volume'))
+            for form in ((f'{target:.0f}', f'{target:.1f}') if ABSOLUTE_VOLUME else ()):
                 self._exchange(s, f'Main.Volume={form}', wait=0.4)
                 cur = parse(self._exchange(s, 'Main.Volume?', 'Volume'))
                 if cur is not None and abs(cur - target) < 0.5:

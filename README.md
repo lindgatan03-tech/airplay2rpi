@@ -26,7 +26,7 @@ AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (HDMI) elle
 
 ## RS232-styrning av NAD T737
 
-UGREEN-kabelns DB9-hane går rakt i T737:ans DB9-hona (ingen adapter, ingen nollmodem) och dyker upp som `/dev/ttyUSB0`. Protokollet är NAD:s ASCII-kommandon, 115200 8N1, t.ex. `Main.Power=On`, `Main.Source=2`, `Main.Volume=-25`.
+UGREEN-kabelns DB9-hane går rakt i T737:ans DB9-hona (ingen adapter, ingen nollmodem) och dyker upp som `/dev/ttyUSB0`. Protokollet är NAD:s ASCII-kommandon, 115200 8N1, t.ex. `Main.Power=On` och `Main.Source=2`. T737 svarar inte på `Main.Volume=<värde>`, så volymen stegas med `Main.Volume+` och `Main.Volume-` (läses med `Main.Volume?`).
 
 ```bash
 ./scripts/setup-nad-control.sh   # installerar nad.py och aktiverar HDMI-läget med automatik
