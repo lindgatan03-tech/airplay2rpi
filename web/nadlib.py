@@ -60,3 +60,33 @@ class NAD:
         """Skicka ett kommando, t.ex. 'Main.Power=On' eller 'Main.Volume+'."""
         with _locked(), self._open() as s:
             return self._exchange(s, line, wait=0.4)
+
+    def set_volume(self, target, max_steps=90):
+        """Sätt volymen i dB. Provar först Main.Volume=<värde>; om receivern
+        inte följer med stegas den dit med Main.Volume+ / Main.Volume-."""
+        def parse(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        with _locked(), self._open() as s:
+            for form in (f'{target:.0f}', f'{target:.1f}'):
+                self._exchange(s, f'Main.Volume={form}', wait=0.4)
+                cur = parse(self._exchange(s, 'Main.Volume?', 'Volume'))
+                if cur is not None and abs(cur - target) < 0.5:
+                    return cur
+            for _ in range(max_steps):
+                if cur is None or abs(cur - target) < 0.5:
+                    break
+                step = '+' if cur < target else '-'
+                new = parse(self._exchange(s, f'Main.Volume{step}', 'Volume'))
+                if new is None:
+                    new = parse(self._exchange(s, 'Main.Volume?', 'Volume'))
+                if new is None or new == cur:      # receivern rör sig inte längre
+                    break
+                if (step == '+' and new > target) or (step == '-' and new < target):
+                    break                          # gå inte förbi målet
+                cur = new
+            return cur
+

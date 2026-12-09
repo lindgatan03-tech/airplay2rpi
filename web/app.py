@@ -57,8 +57,12 @@ def cmd():
     data = request.get_json(silent=True) or {}
     line = str(data.get('cmd', ''))
     if 'volume' in data:
-        line = f"Main.Volume={clamp_volume(int(round(float(data['volume']))))}"
-    elif not any(re.fullmatch(p, line) for p in ALLOWED):
+        try:
+            v = nad.set_volume(clamp_volume(int(round(float(data['volume'])))))
+            return jsonify({'ok': True, 'volume': v})
+        except Exception as e:
+            return jsonify({'ok': False, 'error': str(e)}), 500
+    if not any(re.fullmatch(p, line) for p in ALLOWED):
         return jsonify({'ok': False, 'error': 'Kommandot är inte tillåtet'}), 400
     if line == 'Main.Volume+':
         cur = nad.get('Volume')
