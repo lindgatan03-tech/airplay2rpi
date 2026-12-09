@@ -44,9 +44,16 @@ def nad_on():
             if nad.get('Power') == 'On':
                 break
         time.sleep(2)
-    if nad.get('Source') != TV_SOURCE:
+    # Precis efter uppstart ignorerar T737 ibland källbytet och
+    # hamnar på senast använda källa. Försök tills den bekräftar.
+    src = nad.get('Source')
+    for _ in range(10):
+        if src == TV_SOURCE:
+            break
         nad.send(f'Main.Source={TV_SOURCE}')
-    log(f'TV på -> NAD på, källa {TV_SOURCE}')
+        time.sleep(1.5)
+        src = nad.get('Source')
+    log(f'TV på -> NAD på, källa {src} (önskad {TV_SOURCE})')
 
 
 def nad_off():
