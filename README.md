@@ -64,6 +64,15 @@ Pi:n frågar TV:n om strömläget var femte sekund via CEC. När TV:n slås på,
 
 Kräver att Pi:n sitter **direkt** i TV:n (inte via T737, som varken skickar EDID eller CEC vidare), att Anynet+ är påslaget på Samsung-TV:n och att `cmdline.txt` inte har `video=…D` eller `drm.edid_firmware`, så att Pi:n läser TV:ns riktiga EDID och får rätt CEC-adress.
 
+Samsungen svarar ofta inte alls i djup standby, så två uteblivna svar i rad räknas som avstängd. Efter påslag skickas `Main.Source` om och om igen tills NAD:en bekräftar, eftersom T737 ibland ignorerar källbytet direkt efter uppstart.
+
+**Källan måste vara aktiverad i NAD:en.** En avstängd källa hoppas över: `Main.Source=1` landar då på nästa aktiva källa. Källorna ställs in i NAD:ens Source Setup, som bara syns via NAD:ens HDMI-monitorutgång. RS232 kan inte läsa eller ändra dem.
+
+| Källa | Analog | Digital | Används till |
+| --- | --- | --- | --- |
+| 1 (ATV) | Av | Optical 1 | Apple TV → ljudextraktor (2CH, ARC på) → optiskt |
+| 2 | Audio 2 | Optical 2 | AirPlay från Pi:n (analogt nu, UCA202 optiskt från 18 dec) |
+
 ## Byta ljudutgång
 
 ```bash
