@@ -39,7 +39,8 @@
     font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
 
   .dial { position: relative; width: 240px; height: 200px; margin: 0 auto; }
-  .dial svg { width: 100%; height: 100%; }
+  .dial svg { width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+  .dial .val { pointer-events: none; }
   .dial .val { position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; padding-top: 10px; }
   .dial .num { font-size: 64px; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -101,6 +102,7 @@
         <path d="M 46 166 A 100 100 0 1 1 194 166" fill="none" stroke="#2c2c30" stroke-width="14" stroke-linecap="round"/>
         <path id="arc" d="M 46 166 A 100 100 0 1 1 194 166" fill="none" stroke="var(--accent)" stroke-width="14"
               stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+        <circle id="knob" r="13" cx="46" cy="166" fill="#1a1a1c" stroke="var(--accent)" stroke-width="4"/>
       </svg>
       <div class="val">
         <div class="num" id="volNum">–</div>
@@ -156,6 +158,19 @@
 <script>
 const $ = id => document.getElementById(id);
 let cfg = null, st = {}, dragging = false, busy = false, pollTimer = null;
+// Ratten: cirkelbåge med centrum (120, 98.74), radie 100, från 137.7° medurs 264.6°
+const ARC = {cx: 120, cy: 98.74, r: 100, start: 137.7, sweep: 264.6};
+
+function volFromPointer(ev) {
+  const svg = document.querySelector('.dial svg');
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  let ang = Math.atan2(q.y - ARC.cy, q.x - ARC.cx) * 180 / Math.PI;
+  let d = ((ang - ARC.start) % 360 + 360) % 360;
+  if (d > ARC.sweep) d = d - ARC.sweep < (360 - ARC.sweep) / 2 ? ARC.sweep : 0;  // i glappet: närmaste ände
+  const v = cfg.min_volume + (cfg.max_volume - cfg.min_volume) * d / ARC.sweep;
+  return Math.round(v / cfg.volume_step) * cfg.volume_step;
+}
 
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -220,7 +235,11 @@ function setVolUI(v) {
   s.value = v;
   const p = (v - cfg.min_volume) / (cfg.max_volume - cfg.min_volume) * 100;
   s.style.setProperty('--p', p + '%');
-  $('arc').setAttribute('stroke-dasharray', `${Math.max(0, Math.min(100, p))} 100`);
+  const f = Math.max(0, Math.min(100, p));
+  $('arc').setAttribute('stroke-dasharray', `${f} 100`);
+  const a = (ARC.start + ARC.sweep * f / 100) * Math.PI / 180;
+  $('knob').setAttribute('cx', ARC.cx + ARC.r * Math.cos(a));
+  $('knob').setAttribute('cy', ARC.cy + ARC.r * Math.sin(a));
   $('volNum').textContent = Math.round(v);
 }
 
@@ -256,6 +275,25 @@ async function init() {
   s.addEventListener('change', async () => {
     await send({volume: parseFloat(s.value)}); dragging = false;
   });
+
+  const svg = document.querySelector('.dial svg');
+  let dialVol = null;
+  svg.addEventListener('pointerdown', ev => {
+    if (st.Power !== 'On') return;
+    dragging = true; svg.setPointerCapture(ev.pointerId);
+    dialVol = volFromPointer(ev); setVolUI(dialVol);
+  });
+  svg.addEventListener('pointermove', ev => {
+    if (!dragging || dialVol === null) return;
+    dialVol = volFromPointer(ev); setVolUI(dialVol);
+  });
+  const endDial = async () => {
+    if (dialVol === null) return;
+    const v = dialVol; dialVol = null;
+    await send({volume: v}); dragging = false;
+  };
+  svg.addEventListener('pointerup', endDial);
+  svg.addEventListener('pointercancel', endDial);
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   startPolling();
