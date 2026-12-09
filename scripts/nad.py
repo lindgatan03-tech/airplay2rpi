@@ -5,11 +5,15 @@
     nad.py off      stäng av, men bara om Pi:ns källa fortfarande är vald
     nad.py status   visa Power, Source, Volume och Mute
 """
-import serial, sys, time
+import fcntl, serial, sys, time
 
 PORT = '/dev/ttyUSB0'   # UGREEN USB-RS232 (PL2303)
 SOURCE = 2              # T737:ans källa där Pi:n sitter (HDMI)
 VOL = -25               # startvolym i dB när receivern slås på från standby
+
+# Samma lås som webbservern, så att de aldrig pratar med receivern samtidigt
+_lock = open('/run/lock/nad-serial.lock', 'a')
+fcntl.flock(_lock, fcntl.LOCK_EX)
 
 s = serial.Serial(PORT, 115200, timeout=1)
 

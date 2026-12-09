@@ -1,0 +1,8 @@
+{
+  "name": "NAD T737",
+  "short_name": "NAD",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f0f10",
+  "theme_color": "#0f0f10"
+}

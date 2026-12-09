@@ -8,6 +8,7 @@ AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (HDMI) elle
 - NQPTP och Shairport Sync 5.6.3 med AirPlay 2, byggda från källkod
 - Syns som **airplay2rpi** i AirPlay. Volymen styrs på receivern/högtalaren.
 - RS232-styrning via UGREEN USB-RS232-kabel (PL2303, DB9-hane rakt i T737). Receivern svarar som `T747`.
+- Webbstyrning för mobilen på port 8080 (power, volym, mute, källa, lyssningsläge, display).
 - Återstår: Home Assistant.
 
 ## Installation
@@ -33,6 +34,24 @@ nad.py status                    # visa Power, Source, Volume, Mute
 ```
 
 När AirPlay börjar spela slår `nad.py on` på receivern (med Mute), väljer källa 2, sätter volymen −25 dB och släpper Mute. Tio minuter efter sista uppspelningen stänger `nad.py off` av receivern, men bara om källa 2 fortfarande är vald. Källa och startvolym ändras högst upp i `scripts/nad.py`.
+
+## Webbstyrning i mobilen
+
+<img src="docs/webbstyrning.png" width="280" align="right">
+
+```bash
+./scripts/setup-nad-web.sh
+```
+
+Öppna sedan `http://airplay2streamer.local:8080` i mobilen och välj *Lägg till på hemskärmen* i Safari, så fungerar den som en app.
+
+- Volym med ratt, reglage och ± (spärrad vid `max_volume`, standard −10 dB)
+- Ström, ljud av, källa, lyssningsläge och dämpad display
+- Källnamn och volymgränser ändras i `/opt/nad-web/config.json`, följt av `sudo systemctl restart nad-web`
+- Webbservern och `nad.py` delar ett lås på serieporten, så AirPlay-automatiken och mobilen krockar inte
+- Ingen inloggning: sidan är bara tänkt för hemnätet, eller via Tailscale utifrån
+
+<br clear="right">
 
 ## Byta ljudutgång
 
@@ -65,3 +84,5 @@ Kontroll efter omstart: `wc -c /sys/class/drm/card0-HDMI-A-1/edid` ska visa 256.
 | `scripts/switch-output.sh` | Byter mellan HDMI och analog utgång |
 | `scripts/nad.py` | Styr T737 via RS232: on, off, status |
 | `scripts/setup-nad-control.sh` | Installerar RS232-styrningen och automatiken |
+| `scripts/setup-nad-web.sh` | Installerar webbstyrningen (port 8080) |
+| `web/` | Webbserver (Flask), sida och `config.json` |

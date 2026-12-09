@@ -1,0 +1,15 @@
+[Unit]
+Description=Webbstyrning för NAD T737
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=/opt/nad-web
+ExecStart=/usr/bin/python3 /opt/nad-web/app.py
+Environment=PORT=8080
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

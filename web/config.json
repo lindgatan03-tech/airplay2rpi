@@ -1,0 +1,14 @@
+{
+  "title": "NAD T737",
+  "max_volume": -10,
+  "min_volume": -80,
+  "volume_step": 1,
+  "airplay_source": 2,
+  "sources": [
+    {"id": 1, "name": "Källa 1"},
+    {"id": 2, "name": "AirPlay"},
+    {"id": 3, "name": "Källa 3"},
+    {"id": 4, "name": "iPod"},
+    {"id": 5, "name": "Källa 5"}
+  ]
+}
