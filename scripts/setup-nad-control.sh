@@ -17,4 +17,4 @@ echo
 sudo -u shairport-sync /usr/local/bin/nad.py status
 echo
 echo "Klart. Receivern slås nu på och byter till källa 2 när du spelar via AirPlay,"
-echo "och stängs av 10 minuter efter sista låten."
+echo "och stängs av 5 minuter efter sista låten."

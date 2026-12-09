@@ -34,7 +34,7 @@ UGREEN-kabelns DB9-hane går rakt i T737:ans DB9-hona (ingen adapter, ingen noll
 nad.py status                    # visa Power, Source, Volume, Mute
 ```
 
-När AirPlay börjar spela slår `nad.py on` på receivern (med Mute), väljer källa 2, sätter volymen −25 dB och släpper Mute. Tio minuter efter sista uppspelningen stänger `nad.py off` av receivern, men bara om källa 2 fortfarande är vald. Källa och startvolym ändras högst upp i `scripts/nad.py`.
+När AirPlay börjar spela slår `nad.py on` på receivern (med Mute), väljer källa 2, sätter volymen −25 dB och släpper Mute. Fem minuter efter sista uppspelningen stänger `nad.py off` av receivern, men bara om källa 2 fortfarande är vald. Källa och startvolym ändras högst upp i `scripts/nad.py`.
 
 ## Webbstyrning i mobilen
 
