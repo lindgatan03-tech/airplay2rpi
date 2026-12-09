@@ -5,10 +5,27 @@
   "volume_step": 1,
   "airplay_source": 2,
   "sources": [
-    {"id": 1, "name": "Källa 1"},
-    {"id": 2, "name": "AirPlay"},
-    {"id": 3, "name": "Källa 3"},
-    {"id": 4, "name": "iPod"},
-    {"id": 5, "name": "Källa 5"}
-  ]
+    {
+      "id": 1,
+      "name": "TV"
+    },
+    {
+      "id": 2,
+      "name": "AirPlay"
+    },
+    {
+      "id": 3,
+      "name": "Källa 3"
+    },
+    {
+      "id": 4,
+      "name": "iPod"
+    },
+    {
+      "id": 5,
+      "name": "Källa 5"
+    }
+  ],
+  "tv_source": 1,
+  "tv_poll_seconds": 5
 }

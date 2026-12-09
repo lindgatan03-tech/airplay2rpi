@@ -9,6 +9,7 @@ AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (HDMI) elle
 - Syns som **airplay2rpi** i AirPlay. Volymen styrs på receivern/högtalaren.
 - RS232-styrning via UGREEN USB-RS232-kabel (PL2303, DB9-hane rakt i T737). Receivern svarar som `T747`.
 - Webbstyrning för mobilen på port 8080 (power, volym, mute, källa, lyssningsläge, display).
+- NAD slås på/av i takt med TV:n via HDMI-CEC (Pi:n sitter direkt i Samsung-TV:ns HDMI 3).
 - Återstår: Home Assistant.
 
 ## Installation
@@ -53,6 +54,16 @@ När AirPlay börjar spela slår `nad.py on` på receivern (med Mute), väljer k
 
 <br clear="right">
 
+## TV-automatik via HDMI-CEC
+
+```bash
+./scripts/setup-nad-cec.sh
+```
+
+Pi:n frågar TV:n om strömläget var femte sekund via CEC. När TV:n slås på, oavsett om det sker med Apple TV-fjärren eller TV:ns egen, slås NAD:en på och `tv_source` (standard källa 1) väljs. När TV:n stängs av stängs NAD:en av, men bara om `tv_source` fortfarande är vald. Logg: `journalctl -u nad-cec -f`.
+
+Kräver att Pi:n sitter **direkt** i TV:n (inte via T737, som varken skickar EDID eller CEC vidare), att Anynet+ är påslaget på Samsung-TV:n och att `cmdline.txt` inte har `video=…D` eller `drm.edid_firmware`, så att Pi:n läser TV:ns riktiga EDID och får rätt CEC-adress.
+
 ## Byta ljudutgång
 
 ```bash
@@ -85,4 +96,5 @@ Kontroll efter omstart: `wc -c /sys/class/drm/card0-HDMI-A-1/edid` ska visa 256.
 | `scripts/nad.py` | Styr T737 via RS232: on, off, status |
 | `scripts/setup-nad-control.sh` | Installerar RS232-styrningen och automatiken |
 | `scripts/setup-nad-web.sh` | Installerar webbstyrningen (port 8080) |
+| `scripts/setup-nad-cec.sh` | Installerar TV-automatiken via HDMI-CEC |
 | `web/` | Webbserver (Flask), sida och `config.json` |

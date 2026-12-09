@@ -1,0 +1,12 @@
+[Unit]
+Description=Slå på NAD T737 när TV:n slås på (HDMI-CEC)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/nad-web
+ExecStart=/usr/bin/python3 /opt/nad-web/cec_watch.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
