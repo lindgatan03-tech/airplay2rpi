@@ -46,6 +46,8 @@ När AirPlay börjar spela slår `nad.py on` på receivern (med Mute), väljer k
 
 Öppna sedan `http://airplay2streamer.local:8080` i mobilen och välj *Lägg till på hemskärmen* i Safari, så fungerar den som en app.
 
+Med Tailscale på Pi:n (`curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up`) nås sidan även borta och med exit node på `http://airplay2streamer:8080` (MagicDNS). Stäng av key expiry för enheten i Tailscales adminkonsol.
+
 - Volym med ratt, reglage och ± (spärrad vid `max_volume`, standard −10 dB)
 - Ström, ljud av, källa, lyssningsläge och dämpad display
 - Källnamn och volymgränser ändras i `/opt/nad-web/config.json`, följt av `sudo systemctl restart nad-web`
