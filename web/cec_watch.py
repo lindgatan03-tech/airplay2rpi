@@ -10,7 +10,8 @@ from nadlib import NAD
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = json.load(open(os.path.join(HERE, 'config.json'), encoding='utf-8'))
 TV_SOURCE = str(CFG.get('tv_source', 1))
-POLL = int(CFG.get('tv_poll_seconds', 5))
+POLL = int(CFG.get('tv_poll_seconds', 3))
+TV_VOLUME = CFG.get('tv_volume')          # t.ex. -33, None = rör inte volymen
 DEV = '/dev/cec0'
 
 nad = NAD()
@@ -67,6 +68,11 @@ def nad_on():
             if nad.get('Power') == 'On':
                 break
         time.sleep(2)
+        fresh = True
+    else:
+        fresh = False
+    if fresh and TV_VOLUME is not None:
+        nad.send('Main.Mute=On')          # inget dån medan volymen stegas
     # Precis efter uppstart ignorerar T737 ibland källbytet och
     # hamnar på senast använda källa. Försök tills den bekräftar.
     src = nad.get('Source')
@@ -76,6 +82,11 @@ def nad_on():
         nad.send(f'Main.Source={TV_SOURCE}')
         time.sleep(1.5)
         src = nad.get('Source')
+    if fresh and TV_VOLUME is not None:
+        try:
+            nad.set_volume(float(TV_VOLUME))
+        finally:
+            nad.send('Main.Mute=Off')
     log(f'TV på -> NAD på, källa {src} (önskad {TV_SOURCE})')
 
 
@@ -102,8 +113,8 @@ def main():
         # två missade svar i rad räknas därför som avstängd.
         if p is not None or misses >= 2:
             now = 'on' if p in ('on', 'to-on') else 'off'
-            # kräv två lika avläsningar i rad innan vi agerar
-            if now != state and now == pending:
+            # "på" agerar vi direkt på; "av" kräver två lika avläsningar i rad
+            if now != state and (now == pending or (now == 'on' and state is not None)):
                 try:
                     if state is None:
                         log(f'Start: TV är {now}')   # agera inte vid uppstart
