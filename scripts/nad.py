@@ -5,11 +5,18 @@
     nad.py off      stäng av, men bara om Pi:ns källa fortfarande är vald
     nad.py status   visa Power, Source, Volume och Mute
 """
-import fcntl, serial, sys, time
+import fcntl, json, serial, sys, time
 
 PORT = '/dev/ttyUSB0'   # UGREEN USB-RS232 (PL2303)
-SOURCE = 2              # T737:ans källa där Pi:n sitter (HDMI)
-VOL = -25               # startvolym i dB när receivern slås på från standby
+
+# Inställningar hämtas från webbens config.json (samma fil som TV-automatiken)
+try:
+    CFG = json.load(open('/opt/nad-web/config.json', encoding='utf-8'))
+except (OSError, ValueError):
+    CFG = {}
+SOURCE = int(CFG.get('airplay_source', 2))          # T737:ans källa för Pi:n
+VOL = CFG.get('airplay_volume', -24)                # dB vid start/byte till AirPlay
+MODE = CFG.get('airplay_listening_mode', 'Stereo')  # None = rör inte läget
 
 # Samma lås som webbservern, så att de aldrig pratar med receivern samtidigt
 _lock = open('/run/lock/nad-serial.lock', 'a')
@@ -40,6 +47,15 @@ def step_volume(target, max_steps=90):
             return
         cur = new
 
+def set_mode(want):
+    if not want or (get('ListeningMode') or '').lower() == want.lower():
+        return
+    cmd(f'Main.ListeningMode={want}')
+    for _ in range(12):
+        if (get('ListeningMode') or '').lower() == want.lower():
+            return
+        cmd('Main.ListeningMode+', wait=0.7)
+
 def get(key):
     for line in cmd(f'Main.{key}?').replace('\n', '\r').split('\r'):
         if line.startswith(f'Main.{key}='):
@@ -49,23 +65,26 @@ def get(key):
 action = sys.argv[1] if len(sys.argv) > 1 else ''
 
 if action == 'on':
-    if get('Power') != 'On':
-        cmd('Main.Mute=On')
+    was_on = get('Power') == 'On'
+    if was_on and get('Source') == str(SOURCE):
+        sys.exit(0)                         # redan på AirPlay, rör inget
+    cmd('Main.Mute=On')
+    if not was_on:
         cmd('Main.Power=On')
         for _ in range(30):                 # vänta högst ~15 s
             time.sleep(0.5)
             if get('Power') == 'On':
                 break
         time.sleep(2)
+    for _ in range(10):                     # T737 ignorerar ibland källbyte direkt efter start
         cmd(f'Main.Source={SOURCE}')
-        time.sleep(2)                       # låt HDMI synka
-        step_volume(VOL)
-        cmd('Main.Mute=Off')
-    elif get('Source') != str(SOURCE):
-        cmd('Main.Mute=On')
-        cmd(f'Main.Source={SOURCE}')
-        time.sleep(2)
-        cmd('Main.Mute=Off')
+        time.sleep(1.5)
+        if get('Source') == str(SOURCE):
+            break
+    set_mode(MODE)
+    if VOL is not None:
+        step_volume(float(VOL))
+    cmd('Main.Mute=Off')
 elif action == 'off':
     if get('Power') == 'On' and get('Source') == str(SOURCE):
         cmd('Main.Power=Off')

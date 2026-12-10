@@ -87,7 +87,8 @@ def nad_on():
         fresh = True
     else:
         fresh = False
-    if fresh and TV_VOLUME is not None:
+    switching = fresh or nad.get('Source') != TV_SOURCE
+    if switching and TV_VOLUME is not None:
         nad.send('Main.Mute=On')          # inget dån medan volymen stegas
     # Precis efter uppstart ignorerar T737 ibland källbytet och
     # hamnar på senast använda källa. Försök tills den bekräftar.
@@ -100,7 +101,7 @@ def nad_on():
         src = nad.get('Source')
     if TV_MODE:
         set_mode(TV_MODE)
-    if fresh and TV_VOLUME is not None:
+    if switching and TV_VOLUME is not None:
         try:
             nad.set_volume(float(TV_VOLUME))
         finally:
