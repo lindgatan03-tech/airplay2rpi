@@ -28,5 +28,6 @@
   ],
   "tv_source": 1,
   "tv_poll_seconds": 3,
-  "tv_volume": -33
+  "tv_volume": -33,
+  "tv_listening_mode": "Stereo"
 }

@@ -12,6 +12,7 @@ CFG = json.load(open(os.path.join(HERE, 'config.json'), encoding='utf-8'))
 TV_SOURCE = str(CFG.get('tv_source', 1))
 POLL = int(CFG.get('tv_poll_seconds', 3))
 TV_VOLUME = CFG.get('tv_volume')          # t.ex. -33, None = rör inte volymen
+TV_MODE = CFG.get('tv_listening_mode')    # t.ex. 'Stereo', None = rör inte läget
 DEV = '/dev/cec0'
 
 nad = NAD()
@@ -60,6 +61,21 @@ def tv_power():
     return m.group(1) if m else None
 
 
+def set_mode(want):
+    """Sätt lyssningsläget. Prova Main.ListeningMode=<läge>, annars bläddra."""
+    if (nad.get('ListeningMode') or '').lower() == want.lower():
+        return
+    nad.send(f'Main.ListeningMode={want}')
+    time.sleep(0.5)
+    for _ in range(12):
+        cur = nad.get('ListeningMode') or ''
+        if cur.lower() == want.lower():
+            return
+        nad.send('Main.ListeningMode+')
+        time.sleep(0.7)
+    log(f'Kunde inte sätta lyssningsläge {want}, står på {nad.get("ListeningMode")}')
+
+
 def nad_on():
     if nad.get('Power') != 'On':
         nad.send('Main.Power=On')
@@ -82,6 +98,8 @@ def nad_on():
         nad.send(f'Main.Source={TV_SOURCE}')
         time.sleep(1.5)
         src = nad.get('Source')
+    if TV_MODE:
+        set_mode(TV_MODE)
     if fresh and TV_VOLUME is not None:
         try:
             nad.set_volume(float(TV_VOLUME))
