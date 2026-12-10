@@ -31,5 +31,6 @@
   "tv_volume": -33,
   "tv_listening_mode": "Stereo",
   "airplay_volume": -24,
-  "airplay_listening_mode": "Stereo"
+  "airplay_listening_mode": "Stereo",
+  "tv_priority": true
 }

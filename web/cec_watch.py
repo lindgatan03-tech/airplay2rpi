@@ -18,6 +18,21 @@ DEV = '/dev/cec0'
 nad = NAD()
 
 
+STATE_FILE = '/run/nad-tv-state.json'
+
+
+def write_state(state):
+    """Dela TV:ns läge med nad.py (AirPlay), så att TV:n kan ha företräde."""
+    try:
+        tmp = STATE_FILE + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump({'tv': state, 't': time.time()}, f)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, STATE_FILE)
+    except OSError:
+        pass
+
+
 def log(msg):
     print(msg, flush=True)
 
@@ -145,6 +160,7 @@ def main():
                 except Exception as e:
                     log(f'Fel mot NAD: {e}')
             pending = now
+        write_state(state)
         if p != getattr(main, 'last', 'x'):
             log(f'TV svarar: {p}')
             main.last = p

@@ -17,6 +17,16 @@ except (OSError, ValueError):
 SOURCE = int(CFG.get('airplay_source', 2))          # T737:ans källa för Pi:n
 VOL = CFG.get('airplay_volume', -24)                # dB vid start/byte till AirPlay
 MODE = CFG.get('airplay_listening_mode', 'Stereo')  # None = rör inte läget
+TV_PRIORITY = CFG.get('tv_priority', True)          # TV på = AirPlay rör inte NAD:en
+
+
+def tv_is_on():
+    """Läs TV-läget som CEC-tjänsten skriver. Gammal eller saknad fil = okänt."""
+    try:
+        st = json.load(open('/run/nad-tv-state.json'))
+        return st.get('tv') == 'on' and time.time() - st.get('t', 0) < 30
+    except (OSError, ValueError):
+        return False
 
 # Samma lås som webbservern, så att de aldrig pratar med receivern samtidigt
 _lock = open('/run/lock/nad-serial.lock', 'a')
@@ -63,6 +73,10 @@ def get(key):
     return None
 
 action = sys.argv[1] if len(sys.argv) > 1 else ''
+
+if action == 'on' and TV_PRIORITY and tv_is_on():
+    print('TV:n är på, AirPlay lämnar NAD:en ifred', file=sys.stderr)
+    sys.exit(0)
 
 if action == 'on':
     was_on = get('Power') == 'On'
