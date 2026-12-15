@@ -73,9 +73,9 @@ Samsungen svarar ofta inte alls i djup standby, så två uteblivna svar i rad r�
 | Källa | Analog | Digital | Används till |
 | --- | --- | --- | --- |
 | 1 (ATV) | Av | Optical 1 | Apple TV → ljudextraktor (2CH, ARC på) → optiskt |
-| 2 | Audio 2 | Av | AirPlay från Pi:n (analogt nu) |
+| 2 | Audio 2 | Optical 2 | AirPlay från Pi:n via Behringer UCA202 (optiskt) |
 
-En källa med Digital Audio inställd lyssnar bara på den digitala ingången och blir tyst utan optisk signal. **När UCA202 kopplas in: sätt Digital Audio för Source 2 till Opt 2.**
+En källa med Digital Audio inställd lyssnar bara på den digitala ingången och blir tyst utan optisk signal. Källa 2 står på Opt 2 sedan UCA202 kopplades in (`output_device = "hw:CARD=CODEC"`, PCM 100 %).
 
 ## Byta ljudutgång
 
