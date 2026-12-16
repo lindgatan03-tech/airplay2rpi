@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Webbstyrning för NAD T737. Kör: python3 app.py  (port 8080)"""
-import json, os, re
+import json, os, re, threading, time
 from flask import Flask, jsonify, request, send_from_directory
 from nadlib import NAD
 
@@ -62,14 +62,43 @@ def config():
     return jsonify(CONFIG)
 
 
-@app.get('/api/status')
-def status():
+# Status läses av i bakgrunden och delas ut direkt från minnet, så att
+# appen svarar snabbt även när flera klienter (mobil, HA) frågar samtidigt.
+_status = {'ok': False}
+_status_lock = threading.Lock()
+_poke = threading.Event()
+
+
+def _poll_once():
+    global _status
     try:
-        st = nad.get_many(STATUS_KEYS)
-        st['ok'] = st.get('Power') is not None
+        power = nad.get('Power')
+        if power == 'On':
+            st = nad.get_many(STATUS_KEYS)
+        else:
+            # I standby svarar T737 långsamt eller inte alls på övriga frågor
+            with _status_lock:
+                st = {k: v for k, v in _status.items() if k in STATUS_KEYS}
+            st['Power'] = power
+        st['ok'] = power is not None
     except Exception as e:  # kabeln urdragen e.d.
         st = {'ok': False, 'error': str(e)}
-    return jsonify(st)
+    st['t'] = time.time()
+    with _status_lock:
+        _status = st
+
+
+def _poller():
+    while True:
+        _poll_once()
+        _poke.wait(2.0)      # var 2:a sekund, eller direkt efter ett kommando
+        _poke.clear()
+
+
+@app.get('/api/status')
+def status():
+    with _status_lock:
+        return jsonify(dict(_status))
 
 
 @app.get('/api/settings')
@@ -104,6 +133,7 @@ def setting():
         else:
             nad.send(f'Main.{key}{op}')
             v = nad.get(key)
+        _poke.set()
         return jsonify({'ok': True, 'value': (v or '').strip()})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
@@ -116,6 +146,7 @@ def cmd():
     if 'volume' in data:
         try:
             v = nad.set_volume(clamp_volume(int(round(float(data['volume'])))))
+            _poke.set()
             return jsonify({'ok': True, 'volume': v})
         except Exception as e:
             return jsonify({'ok': False, 'error': str(e)}), 500
@@ -126,10 +157,13 @@ def cmd():
         if cur is not None and float(cur) + CONFIG['volume_step'] > CONFIG['max_volume']:
             line = f"Main.Volume={CONFIG['max_volume']}"
     try:
-        return jsonify({'ok': True, 'reply': nad.send(line)})
+        reply = nad.send(line)
+        _poke.set()
+        return jsonify({'ok': True, 'reply': reply})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 8080)), threaded=False)
+    threading.Thread(target=_poller, daemon=True).start()
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 8080)), threaded=True)
