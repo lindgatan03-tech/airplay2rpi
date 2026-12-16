@@ -73,8 +73,11 @@ def _poll_once():
     global _status
     try:
         power = nad.get('Power')
-        if power == 'On':
+        with _status_lock:
+            have_all = all(k in _status for k in STATUS_KEYS)
+        if power == 'On' or not have_all:   # fullständig avläsning vid start
             st = nad.get_many(STATUS_KEYS)
+            st['Power'] = power
         else:
             # I standby svarar T737 långsamt eller inte alls på övriga frågor
             with _status_lock:
