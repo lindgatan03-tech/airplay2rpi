@@ -36,10 +36,18 @@
   .dot.err { background: var(--danger); }
 
   .np { display: flex; gap: 14px; align-items: center; }
-  .np img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--line); flex: none; }
-  .np .t { font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .np .a { color: var(--muted); font-size: 14px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .np > div { min-width: 0; }
+  .np img { width: 88px; height: 88px; border-radius: 12px; object-fit: cover; background: var(--line); flex: none; }
+  .np > div { min-width: 0; flex: 1; }
+  .np .t { font-weight: 600; font-size: 17px; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .np .a, .np .b { color: var(--muted); font-size: 14px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .np .b { font-size: 13px; }
+  .np-prog { margin-top: 14px; }
+  .np-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .np-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s linear; }
+  .np-time { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px;
+    font-variant-numeric: tabular-nums; }
+  .np-src { color: var(--muted); font-size: 12px; margin-top: 10px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px; margin-bottom: 14px; }
   .label { display: flex; justify-content: space-between; color: var(--muted);
     font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
@@ -125,8 +133,17 @@
     <div class="label"><span>Spelas nu</span><span id="npState"></span></div>
     <div class="np">
       <img id="npCover" alt="" class="hidden">
-      <div><div class="t" id="npTitle">–</div><div class="a" id="npArtist"></div></div>
+      <div>
+        <div class="t" id="npTitle">–</div>
+        <div class="a" id="npArtist"></div>
+        <div class="b" id="npAlbum"></div>
+      </div>
     </div>
+    <div class="np-prog hidden" id="npProg">
+      <div class="np-bar"><i id="npBar"></i></div>
+      <div class="np-time"><span id="npPos">0:00</span><span id="npDur">0:00</span></div>
+    </div>
+    <div class="np-src hidden" id="npSrc"></div>
   </section>
 
   <section class="card" id="volCard">
@@ -282,20 +299,46 @@ async function refresh() {
   render();
 }
 
+let npInfo = null;   // senaste svar + när det hämtades, för att räkna tiden lokalt
+
+function mmss(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+
+function tickNowPlaying() {
+  if (!npInfo || !npInfo.np.duration) { $('npProg').classList.add('hidden'); return; }
+  const np = npInfo.np;
+  let pos = np.position;
+  if (pos == null) { $('npProg').classList.add('hidden'); return; }
+  if (np.state === 'playing') pos += (Date.now() - npInfo.at) / 1000;
+  pos = Math.min(pos, np.duration);
+  $('npProg').classList.remove('hidden');
+  $('npPos').textContent = mmss(pos);
+  $('npDur').textContent = mmss(np.duration);
+  $('npBar').style.width = (100 * pos / np.duration).toFixed(2) + '%';
+}
+
 async function refreshNowPlaying() {
   if (document.hidden) return;
   let np;
   try { np = await api('/api/nowplaying'); } catch (e) { return; }
   const show = np.state !== 'stopped' && (np.title || np.artist);
   $('npCard').classList.toggle('hidden', !show);
-  if (!show) return;
+  if (!show) { npInfo = null; return; }
+  npInfo = {np, at: Date.now()};
   $('npTitle').textContent = np.title || '–';
-  $('npArtist').textContent = [np.artist, np.album].filter(Boolean).join(' · ');
-  $('npState').textContent = (np.state === 'paused' ? 'Pausad' : 'AirPlay') + (np.client ? ' från ' + np.client : '');
+  $('npArtist').textContent = np.artist || '';
+  $('npAlbum').textContent = np.album || '';
+  $('npState').textContent = np.state === 'paused' ? 'Pausad' : 'AirPlay';
+  $('npSrc').textContent = np.client ? 'Från ' + np.client : '';
+  $('npSrc').classList.toggle('hidden', !np.client);
   const img = $('npCover');
   if (np.cover_url) { if (img.getAttribute('src') !== np.cover_url) img.src = np.cover_url; img.classList.remove('hidden'); }
   else img.classList.add('hidden');
+  tickNowPlaying();
 }
+setInterval(tickNowPlaying, 1000);
 
 function fmt(item, v) {
   if (item.type === 'toggle') return v === 'On' ? 'På' : 'Av';
