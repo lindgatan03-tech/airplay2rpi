@@ -132,6 +132,6 @@ sudo shutdown -h now
 - [ ] Justera `airplay_volume` med de nya högtalarna. Med UCA202 ligger lyssningsnivån ofta runt −10 dB.
 - [ ] Grammofon på en ledig källa (3–5). Gammal skivspelare, så ett MM-phono-steg behövs troligen.
 - [x] Home Assistant: ATV- och Airplay-status på dashboarden via REST-API:t.
-- [ ] Låtinformation: kör `scripts/enable-metadata.sh` och lägg in REST-sensorn för `/api/nowplaying` i Home Assistant.
+- [x] Låtinformation (17 dec 2026): Shairport Sync byggd med metadata; HA-sensorn `sensor.airplay_spelas_nu` (REST mot `http://192.168.51.207:8080/api/nowplaying`, var 5:e s) visas i rutan Spelas nu på Media-sidan.
 
 Kod: [github.com/lindgatan03-tech/airplay2rpi](https://github.com/lindgatan03-tech/airplay2rpi)
