@@ -68,6 +68,8 @@ Pi:n frågar TV:n om strömläget var femte sekund via CEC. När TV:n slås på,
 
 Kräver att Pi:n sitter **direkt** i TV:n (inte via T737, som varken skickar EDID eller CEC vidare), att Anynet+ är påslaget på Samsung-TV:n och att `cmdline.txt` inte har `video=…D` eller `drm.edid_firmware`, så att Pi:n läser TV:ns riktiga EDID och får rätt CEC-adress.
 
+**TV:n ska inte gå på när Pi:n startar om.** Pi:ns firmware skickar annars "slå på TV:n" via CEC vid varje uppstart. `setup-nad-cec.sh` lägger därför till `hdmi_ignore_cec_init=1` i `config.txt`. Raden stänger bara av startpåslaget: Apple TV väcker fortfarande TV:n och NAD:en följer med som vanligt. Verifierat 17 december 2026.
+
 Samsungen svarar ofta inte alls i djup standby, så två uteblivna svar i rad räknas som avstängd. Efter påslag skickas `Main.Source` om och om igen tills NAD:en bekräftar, eftersom T737 ibland ignorerar källbytet direkt efter uppstart.
 
 **Källan måste vara aktiverad i NAD:en.** En avstängd källa hoppas över: `Main.Source=1` landar då på nästa aktiva källa. Källorna ställs in i NAD:ens Source Setup, som bara syns via NAD:ens HDMI-monitorutgång. RS232 kan inte läsa eller ändra dem.

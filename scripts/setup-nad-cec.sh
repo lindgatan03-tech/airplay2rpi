@@ -17,6 +17,15 @@ c = json.load(open(p, encoding='utf-8'))
 c.setdefault('tv_source', 1); c.setdefault('tv_poll_seconds', 5)
 json.dump(c, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 PY
+# Pi:ns firmware väcker annars TV:n vid varje omstart (CEC One Touch Play).
+# Raden påverkar bara uppstarten; kernelns CEC och Apple TV:ns påslag fungerar som vanligt.
+CONFIG_TXT=/boot/firmware/config.txt
+[ -f "$CONFIG_TXT" ] || CONFIG_TXT=/boot/config.txt
+if ! grep -qE '^hdmi_ignore_cec_init=1' "$CONFIG_TXT"; then
+  echo "hdmi_ignore_cec_init=1" | sudo tee -a "$CONFIG_TXT" >/dev/null
+  echo "La till hdmi_ignore_cec_init=1 i $CONFIG_TXT – gäller från nästa omstart."
+fi
+
 sudo install -m 0644 "$REPO/web/nad-cec.service" /etc/systemd/system/nad-cec.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now nad-cec
