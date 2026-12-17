@@ -24,7 +24,9 @@ else
 fi
 
 # Behåll vald ljudutgång (optical eller analog)
-if grep -q 'hw:CARD=Headphones' /etc/shairport-sync.conf 2>/dev/null; then MODE=analog; else MODE=optical; fi
+if grep -q 'hw:CARD=Headphones' /etc/shairport-sync.conf 2>/dev/null; then MODE=analog
+elif grep -q 'hw:Loopback' /etc/shairport-sync.conf 2>/dev/null; then MODE=dsp
+else MODE=optical; fi
 "$REPO/scripts/switch-output.sh" "$MODE"
 
 # Webbappen med metadataläsaren

@@ -1,0 +1,20 @@
+# Gemensam enhetsdel – kopieras in överst i varje förinställning av setup-camilladsp.sh.
+# Shairport Sync spelar till ALSA-loopback (hw:Loopback,0). CamillaDSP läser
+# andra änden (hw:Loopback,1) och spelar ut på UCA202 (optiskt till NAD Optical 2).
+# Allt i 44,1 kHz/16 bit som i dag – ingen omsampling.
+devices:
+  samplerate: 44100
+  chunksize: 1024            # ca 23 ms per block
+  queuelimit: 4
+  silence_threshold: -80     # pausa bearbetningen vid tystnad
+  silence_timeout: 10
+  capture:
+    type: Alsa
+    channels: 2
+    device: "hw:Loopback,1"
+    format: S16_LE
+  playback:
+    type: Alsa
+    channels: 2
+    device: "hw:CARD=CODEC"
+    format: S16_LE

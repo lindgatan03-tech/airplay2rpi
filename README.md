@@ -98,6 +98,17 @@ Omslaget i HA hämtas av webbläsaren direkt från Pi:n via Tailscale-adressen (
 
 Ingen MQTT behövs. Metadata från Apple TV går inte den här vägen; den kommer direkt till Home Assistant via Apple TV-integrationen.
 
+## Equalizer och rumskorrigering (CamillaDSP, under test)
+
+Valfritt DSP-läge för AirPlay: Shairport Sync → ALSA-loopback → CamillaDSP → UCA202. Förinställningarna Neutral, Kväll och Rumskorrigering (efter mätning med REW). Plan, steg och risker: [docs/camilladsp.md](docs/camilladsp.md).
+
+```bash
+./scripts/setup-camilladsp.sh        # installerar, ändrar inget i ljudvägen
+./scripts/switch-output.sh dsp       # DSP på
+./scripts/dsp-preset.sh kvall        # byt förinställning
+./scripts/switch-output.sh optical   # tillbaka till bitperfekt
+```
+
 ## TV-automatik via HDMI-CEC
 
 ```bash
@@ -173,6 +184,9 @@ Används inte längre: Pi:n sitter nu direkt i TV:n för CEC, och de raderna må
 | `scripts/nad.py` | Styr T737 via RS232: on, off, status |
 | `scripts/setup-nad-control.sh` | Installerar RS232-styrningen och automatiken |
 | `scripts/setup-nad-web.sh` | Installerar webbstyrningen (port 8080) |
+| `scripts/setup-camilladsp.sh` | Installerar CamillaDSP och ALSA-loopback (DSP-läget) |
+| `scripts/dsp-preset.sh` | Byter CamillaDSP-förinställning |
+| `config/camilladsp/` | Förinställningar för CamillaDSP |
 | `scripts/enable-metadata.sh` | Bygger om Shairport Sync med metadata och slår på låtinformationen |
 | `scripts/setup-nad-cec.sh` | Installerar TV-automatiken via HDMI-CEC |
 | `web/` | Webbserver (Flask), sida, `metadata.py` (låtinformation) och `config.json` |

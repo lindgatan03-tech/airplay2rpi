@@ -1,0 +1,18 @@
+[Unit]
+Description=CamillaDSP – equalizer och rumskorrigering för AirPlay
+After=sound.target
+Before=shairport-sync.service
+
+[Service]
+User=__USER__
+SupplementaryGroups=audio
+# active.yml är en länk till vald förinställning (neutral, kvall, rum)
+ExecStart=/usr/local/bin/camilladsp --port 1234 /etc/camilladsp/active.yml
+Restart=always
+RestartSec=3
+# Realtidsprioritet så att ljudet inte hackar när Pi:n har annat för sig
+CPUSchedulingPolicy=fifo
+CPUSchedulingPriority=10
+
+[Install]
+WantedBy=multi-user.target
