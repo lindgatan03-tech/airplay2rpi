@@ -15,7 +15,7 @@ En Raspberry Pi 2 gör NAD T737-receivern till en AirPlay 2-mottagare med RS232-
 | HDMI | Pi → Samsung HDMI 3 | Bara för CEC, ingen bild eller ljud |
 | Ljudextraktor | Apple TV → extraktor → Samsung HDMI 1 | Omkopplare 2CH, ARC på, optiskt ut → NAD Optical 1 |
 | NAD analog monitorutgång 1 | Via analog-HDMI-omvandlare → Samsung HDMI 2 | Bara för NAD:ens OSD-meny, behövs sällan |
-| Högtalare | NAD fronter | Tillfälligt små Grundig från 90-talet, inställda på Small utan sub |
+| Högtalare | NAD fronter | Audio Pro Stage 5 (golvhögtalare, körsbär), inkopplade 16 december 2026. Ersätter de små Grundig-högtalarna från 90-talet. Ingen sub |
 
 | NAD-källa | Namn | Analog | Digital | Användning |
 | --- | --- | --- | --- | --- |
@@ -132,7 +132,9 @@ sudo shutdown -h now
 ## Öppna punkter
 
 - [x] Officiell Pi-adapter behövs inte: IKEA-laddarens USB-C-utgång ensam ger 0x0 i `vcgencmd get_throttled`.
-- [ ] Större högtalare: ställ om fronterna till Large i appen när de kommer.
+- [x] Större högtalare: Audio Pro Stage 5 på plats (16 december 2026).
+- [ ] Kontrollera att fronterna står på Large i appen (Inställningar → Högtalare) nu när Stage 5 sitter i.
+- [ ] Rumskorrigering: mät rummet med REW och Yamahas YPAO-mikrofon (via headset-adapter på MacBook Air), sedan CamillaDSP på Pi:n i en egen gren.
 - [ ] Justera `airplay_volume` med de nya högtalarna. Med UCA202 ligger lyssningsnivån ofta runt −10 dB.
 - [ ] Grammofon på en ledig källa (3–5). Gammal skivspelare, så ett MM-phono-steg behövs troligen.
 - [x] Home Assistant: ATV- och Airplay-status på dashboarden via REST-API:t.
