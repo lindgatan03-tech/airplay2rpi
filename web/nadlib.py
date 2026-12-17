@@ -46,8 +46,8 @@ class NAD:
                     for part in buf.replace('\n', '\r').split('\r'):
                         if part.startswith(f'Main.{key}='):
                             return part.split('=', 1)[1].strip()
-                elif buf.endswith('\r'):
-                    break
+                elif buf.strip() and buf.endswith('\r'):
+                    break                  # hel svarsrad (inte bara inledande \r)
         return None if key else buf.strip()
 
     def get(self, key):
