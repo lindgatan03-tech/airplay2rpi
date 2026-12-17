@@ -1,12 +1,13 @@
 # airplay2rpi
 
-AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (HDMI) eller Geneva (analog 3,5 mm).
+AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (optiskt via Behringer UCA202) eller Geneva (analog 3,5 mm).
 
 ## Status
 
 - Raspberry Pi OS Lite 32-bit (Trixie), kärna 6.18
 - NQPTP och Shairport Sync 5.6.3 med AirPlay 2, byggda från källkod
 - Syns som **airplay2rpi** i AirPlay. Volymen styrs på receivern/högtalaren.
+- Ljudet går **bitperfekt** (16 bit/44,1 kHz) via Behringer UCA202 och optisk kabel till NAD:ens Optical 2. Pi:ns inbyggda ljud är avstängt (`dtparam=audio=off`).
 - RS232-styrning via UGREEN USB-RS232-kabel (PL2303, DB9-hane rakt i T737). Receivern svarar som `T747`.
 - Webbstyrning för mobilen på port 8080 (power, volym, mute, källa, lyssningsläge, display).
 - NAD slås på/av i takt med TV:n via HDMI-CEC (Pi:n sitter direkt i Samsung-TV:ns HDMI 3).
@@ -21,8 +22,9 @@ AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (HDMI) elle
    ```bash
    git clone https://github.com/<konto>/airplay2rpi.git
    cd airplay2rpi
-   ./scripts/install.sh hdmi      # eller: analog
-   sudo reboot                    # krävs första gången i HDMI-läge
+   ./scripts/install.sh           # optiskt till NAD via UCA202 (standard), eller: analog
+   sudo reboot
+   ljudinfo.sh                    # kontroll, kör medan musik spelas
    ```
 
 ## RS232-styrning av NAD T737
@@ -30,7 +32,7 @@ AirPlay 2-mottagare på en Raspberry Pi 2 Model B V1.1 för NAD T737 (HDMI) elle
 UGREEN-kabelns DB9-hane går rakt i T737:ans DB9-hona (ingen adapter, ingen nollmodem) och dyker upp som `/dev/ttyUSB0`. Protokollet är NAD:s ASCII-kommandon, 115200 8N1, t.ex. `Main.Power=On` och `Main.Source=2`. T737 svarar inte på `Main.Volume=<värde>`, så volymen stegas med `Main.Volume+` och `Main.Volume-` (läses med `Main.Volume?`).
 
 ```bash
-./scripts/setup-nad-control.sh   # installerar nad.py och aktiverar HDMI-läget med automatik
+./scripts/setup-nad-control.sh   # installerar nad.py och aktiverar optiska läget med automatik
 nad.py status                    # visa Power, Source, Volume, Mute
 ```
 
@@ -77,35 +79,54 @@ Samsungen svarar ofta inte alls i djup standby, så två uteblivna svar i rad r�
 
 En källa med Digital Audio inställd lyssnar bara på den digitala ingången och blir tyst utan optisk signal. Källa 2 står på Opt 2 sedan UCA202 kopplades in (`output_device = "hw:CARD=CODEC"`, PCM 100 %).
 
+## Ljudkedjan (bitperfekt)
+
+```
+iPhone/Mac ─AirPlay 2─▶ Pi 2 (shairport-sync) ─USB─▶ Behringer UCA202 ─optiskt─▶ NAD T737 Optical 2 (NAD:ens DAC)
+```
+
+- `output_rate = 44100` och `output_format = "S16_LE"` i `alsa`-avsnittet. Utan dem väljer shairport-sync 48 kHz och samplar om allt.
+- `ignore_volume_control = "yes"`: Pi:n skickar alltid full nivå, volymen tas på NAD:en (mjukvaruvolym kastar bort upplösning).
+- `hw:CARD=CODEC`: direkt mot hårdvaran, ingen ALSA-omsampling. Kortet hittas på namn, så kortnumret spelar ingen roll.
+- UCA202:ns PCM-mixer på 100 % (0 dB), sparad med `alsactl store`.
+- UCA202 (TI PCM2902) klarar 16 bit vid 32/44,1/48 kHz, vilket räcker för AirPlay.
+
+Kontroll medan musik spelas:
+
+```bash
+cat /proc/asound/CODEC/pcm0p/sub0/hw_params   # ska visa format: S16_LE och rate: 44100
+ljudinfo.sh                                   # hela rapporten: system, ström, ljudkort, DAC, mixer, konfiguration
+```
+
+**Strömförsörjning:** Pi 2 med UCA202 och USB-RS232-kabeln behöver ett ordentligt nätaggregat (5,1 V, minst 2,5 A, kort kabel). `vcgencmd get_throttled` ska visa `0x0`; `0x50000` betyder att spänningen har varit för låg sedan senaste start, vilket kan ge avbrott i USB-ljudet.
+
 ## Byta ljudutgång
 
 ```bash
-./scripts/switch-output.sh hdmi     # NAD T737
-./scripts/switch-output.sh analog   # Geneva
+./scripts/switch-output.sh optical   # NAD T737 via UCA202 (stänger av Pi:ns inbyggda ljud)
+./scripts/switch-output.sh analog    # Geneva via 3,5 mm (slår på Pi:ns inbyggda ljud)
 ```
 
-## HDMI-ljud och EDID
+Skriptet ändrar `dtparam=audio` i `/boot/firmware/config.txt` och säger till när det krävs en omstart. `hdmi` fungerar fortfarande som gammalt namn för `optical`.
 
-NAD T737 (2008) skickar ingen EDID. Utan EDID behandlar Pi:n utgången som DVI och vägrar HDMI-ljud
-(`Playback open error: -524`). `firmware/edid-nad.bin` är en egen EDID (720p, HDMI, LPCM stereo
-32/44,1/48 kHz). Installationsskriptet lägger den i `/lib/firmware/` och lägger till i
-`/boot/firmware/cmdline.txt`:
+## Historik: HDMI-ljud och EDID
 
-```
-video=HDMI-A-1:1280x720@60D drm.edid_firmware=HDMI-A-1:edid-nad.bin
-```
+Före UCA202 gick ljudet via HDMI till T737. NAD T737 (2008) skickar ingen EDID, så Pi:n behandlade utgången som DVI och vägrade HDMI-ljud
+(`Playback open error: -524`). `firmware/edid-nad.bin` är en egen EDID (720p, HDMI, LPCM stereo 32/44,1/48 kHz) som lades i
+`/lib/firmware/` tillsammans med `video=HDMI-A-1:1280x720@60D drm.edid_firmware=HDMI-A-1:edid-nad.bin` i `cmdline.txt`.
 
-Kontroll efter omstart: `wc -c /sys/class/drm/card0-HDMI-A-1/edid` ska visa 256.
+Används inte längre: Pi:n sitter nu direkt i TV:n för CEC, och de raderna måste då **inte** finnas i `cmdline.txt` (se TV-automatiken ovan). Installationsskriptet lägger inte längre till dem.
 
 ## Filer
 
 | Fil | Innehåll |
 | --- | --- |
-| `config/shairport-sync.hdmi.conf` | Konfiguration för NAD T737 via HDMI |
+| `config/shairport-sync.optical.conf` | Konfiguration för NAD T737 via UCA202 (optiskt, bitperfekt) |
 | `config/shairport-sync.analog.conf` | Konfiguration för Geneva via 3,5 mm |
-| `firmware/edid-nad.bin` | Egen EDID med HDMI-ljudstöd |
+| `firmware/edid-nad.bin` | Egen EDID från HDMI-tiden (används inte längre) |
 | `scripts/install.sh` | Installerar allt från ett nytt kort |
-| `scripts/switch-output.sh` | Byter mellan HDMI och analog utgång |
+| `scripts/switch-output.sh` | Byter mellan optisk och analog utgång, inkl. `dtparam=audio` |
+| `scripts/ljudinfo.sh` | Diagnos av ljudkedjan (installeras som `/usr/local/bin/ljudinfo.sh`) |
 | `scripts/nad.py` | Styr T737 via RS232: on, off, status |
 | `scripts/setup-nad-control.sh` | Installerar RS232-styrningen och automatiken |
 | `scripts/setup-nad-web.sh` | Installerar webbstyrningen (port 8080) |
