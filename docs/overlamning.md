@@ -70,6 +70,9 @@ Viktiga värden i `config.json`:
 
 - Appen nås på `http://airplay2streamer:8080`, som fungerar med Tailscale även borta, eller `http://<pi-ip>:8080` hemma.
 - Home Assistant hämtar `GET /api/status` och skickar `POST /api/cmd`.
+- Låtinformation: Home Assistant hämtar `GET /api/nowplaying` varje sekund. Appen visar samma sak överst med förloppsstapel.
+- Tiden i en låt: iPhonen skickar låtlängd (`core/astm`) men inte förlopp (`ssnc/prgr`) via AirPlay 2. Positionen räknas därför från låtbytet med pauser bortdragna. Spolar man inne i en låt blir tiden fel tills nästa låt.
+- Webbappens läge sparas i `/tmp/nad-web-nowplaying.*`, så en omstart av nad-web mitt i en låt tappar inte *Spelas nu*. Enhetsnamnet kommer först när AirPlay kopplas upp på nytt.
 
 ## Lärdomar och fallgropar
 
@@ -113,6 +116,7 @@ journalctl -u shairport-sync -n 20 --no-pager
 sudo /usr/local/bin/nad.py status
 curl -s localhost:8080/api/status
 curl -s localhost:8080/api/nowplaying   # låten som spelas via AirPlay
+curl -s localhost:8080/api/metadata-codes   # vilka metadatakoder iPhonen skickar
 
 # Uppdatera från repot
 cd ~/airplay2rpi && git pull
@@ -132,6 +136,6 @@ sudo shutdown -h now
 - [ ] Justera `airplay_volume` med de nya högtalarna. Med UCA202 ligger lyssningsnivån ofta runt −10 dB.
 - [ ] Grammofon på en ledig källa (3–5). Gammal skivspelare, så ett MM-phono-steg behövs troligen.
 - [x] Home Assistant: ATV- och Airplay-status på dashboarden via REST-API:t.
-- [x] Låtinformation (17 dec 2026): Shairport Sync byggd med metadata; HA-sensorn `sensor.airplay_spelas_nu` (REST mot `http://192.168.51.207:8080/api/nowplaying`, var 5:e s) visas i rutan Spelas nu på Media-sidan.
+- [x] Låtinformation (17 dec 2026): Shairport Sync byggd med metadata; HA-sensorn `sensor.airplay_spelas_nu` (REST mot `http://192.168.51.207:8080/api/nowplaying` varje sekund, undantagen från historiken) visas i rutan Spelas nu på Media-sidan, med omslag och tid. Fjärrkontrollen ligger som iframe mot `http://100.66.214.121:8080`.
 
 Kod: [github.com/lindgatan03-tech/airplay2rpi](https://github.com/lindgatan03-tech/airplay2rpi)

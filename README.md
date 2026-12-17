@@ -70,8 +70,31 @@ Bygger om Shairport Sync med `--with-metadata` (20–30 minuter på Pi 2, AirPla
 - `GET /api/cover`: omslaget som bild (404 om inget finns)
 - `GET /api/metadata-codes`: felsökning, vilka metadatakoder som kommit och när
 - Med AirPlay 2 från iPhone skickas låtlängden (`core/astm`) men oftast inte förloppet (`ssnc/prgr`). Då räknas `position` från låtbytet (nytt `core/mper`), pausar räknas bort, och `position_estimated` är `true`. Spolning inne i en låt syns inte
-- Appen visar en ruta *Spelas nu* överst medan något spelas
-- Home Assistant hämtar `/api/nowplaying` med en REST-sensor och visar låten i rutan *Spelas nu* på Media-sidan
+- Appen visar en ruta *Spelas nu* överst medan något spelas: omslag, titel (två rader), artist, album, förloppsstapel med tid som räknas lokalt varje sekund och vilken enhet som spelar
+- Läget sparas i `/tmp/nad-web-nowplaying.json` (+ `.cover`), så en omstart av nad-web mitt i en låt tappar inte *Spelas nu*. `/tmp` töms vid omstart av Pi:n
+- Enhetsnamnet (`ssnc/snam`) skickas bara när AirPlay-anslutningen startar
+
+Home Assistant (Lindgatan) hämtar `/api/nowplaying` varje sekund med en REST-sensor och visar låten i rutan *Spelas nu* på Media-sidan. Sensorn undantas från historiken så att databasen inte växer:
+
+```yaml
+rest:
+  - resource: http://192.168.51.207:8080/api/nowplaying
+    scan_interval: 1
+    timeout: 2
+    sensor:
+      - name: "AirPlay spelas nu"
+        unique_id: airplay2rpi_nowplaying
+        value_template: >-
+          {% if value_json.state != 'stopped' and value_json.title %}{{ value_json.title[:250] }}{% else %}{{ value_json.state }}{% endif %}
+        json_attributes: [state, title, artist, album, genre, client, position, duration, cover, cover_url]
+
+recorder:
+  exclude:
+    entities:
+      - sensor.airplay_spelas_nu
+```
+
+Omslaget i HA hämtas av webbläsaren direkt från Pi:n via Tailscale-adressen (`http://100.66.214.121:8080/api/cover?v=…`), så det fungerar även borta. Fjärrkontrollen visas i HA som en iframe mot samma adress.
 
 Ingen MQTT behövs. Metadata från Apple TV går inte den här vägen; den kommer direkt till Home Assistant via Apple TV-integrationen.
 
