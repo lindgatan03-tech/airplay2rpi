@@ -36,7 +36,10 @@ class NAD:
         deadline = time.monotonic() + wait
         buf = ''
         while time.monotonic() < deadline:
-            chunk = s.read(64).decode(errors='ignore')
+            # Läs det som har kommit (minst 1 byte). read(64) väntade alltid hela
+            # timeouten (0,15 s) eftersom svaren är kortare än 64 byte, vilket
+            # gjorde varje fråga och varje volymsteg onödigt långsamt.
+            chunk = s.read(max(1, s.in_waiting)).decode(errors='ignore')
             if chunk:
                 buf += chunk
                 if key:
