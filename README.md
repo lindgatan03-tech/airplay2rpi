@@ -100,7 +100,7 @@ cat /proc/asound/CODEC/pcm0p/sub0/hw_params   # ska visa format: S16_LE och rate
 ljudinfo.sh                                   # hela rapporten: system, ström, ljudkort, DAC, mixer, konfiguration
 ```
 
-**Strömförsörjning:** Pi 2 med UCA202 och USB-RS232-kabeln behöver ett ordentligt nätaggregat (5,1 V, minst 2,5 A, kort kabel). `vcgencmd get_throttled` ska visa `0x0`; `0x50000` betyder att spänningen har varit för låg sedan senaste start, vilket kan ge avbrott i USB-ljudet.
+**Strömförsörjning:** Pi 2 med UCA202 och USB-RS232-kabeln behöver ett ordentligt nätaggregat (5,1 V, minst 2,5 A, kort kabel). `vcgencmd get_throttled` ska visa `0x0`; `0x50000` betyder att spänningen har varit för låg sedan senaste start, vilket kan ge avbrott i USB-ljudet. Här används IKEA-laddaren ICPSW5-40-1 med USB-C-utgången ensam (3 A): `0x0` även under uppspelning (17 december 2026). Den tidigare inkopplingen på samma laddare gav `0x50000`.
 
 ## Byta ljudutgång
 
