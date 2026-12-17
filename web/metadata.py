@@ -72,6 +72,11 @@ def _handle(typ, code, data):
             # AirPlay 2 från iPhone skickar sällan prgr, så positionen uppskattas
             # från låtbytet; spolning inne i en låt syns inte.
             key = _new_id or _state['title']
+            if _state['state'] == 'stopped' and _state['title']:
+                # Metadata kommer bara under en aktiv AirPlay-session, t.ex. när
+                # webbappen startats om mitt i uppspelningen och pbeg redan gått.
+                _state['state'] = 'playing'
+                _state['started'] = now
             if key and key != _track_id:
                 _track_id = key
                 _progress = (0.0, _length or 0.0, now)   # ersätts om prgr kommer
