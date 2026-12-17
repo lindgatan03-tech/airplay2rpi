@@ -133,7 +133,7 @@ sudo shutdown -h now
 
 - [x] Officiell Pi-adapter behövs inte: IKEA-laddarens USB-C-utgång ensam ger 0x0 i `vcgencmd get_throttled`.
 - [x] Större högtalare: Audio Pro Stage 5 på plats (16 december 2026).
-- [ ] Kontrollera att fronterna står på Large i appen (Inställningar → Högtalare) nu när Stage 5 sitter i.
+- [x] Fronterna står på Large och Subwoofer på Off (kontrollerat 17 december 2026).
 - [ ] Rumskorrigering: mät rummet med REW och Yamahas YPAO-mikrofon (via headset-adapter på MacBook Air), sedan CamillaDSP på Pi:n i en egen gren.
 - [ ] Justera `airplay_volume` med de nya högtalarna. Med UCA202 ligger lyssningsnivån ofta runt −10 dB.
 - [ ] Grammofon på en ledig källa (3–5). Gammal skivspelare, så ett MM-phono-steg behövs troligen.
