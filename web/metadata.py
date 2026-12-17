@@ -32,6 +32,9 @@ _progress = None             # (position_s, duration_s, mottaget_tid)
 _cover = (None, None)        # (bytes, mime)
 _length = None               # låtlängd i sekunder från core/astm
 _seen = {}                   # senast sedda koder, för felsökning
+_track_id = None             # core/mper för låten som spelas
+_new_id = None               # core/mper i det metadatablock som håller på att komma
+_estimated = False           # True = positionen räknas från låtbytet, inte från prgr
 
 TEXT_CODES = {
     'minm': 'title',
@@ -55,13 +58,24 @@ def _mime(data):
 
 
 def _handle(typ, code, data):
-    global _progress, _cover, _length
+    global _progress, _cover, _length, _track_id, _new_id, _estimated
     now = time.time()
     with _lock:
         _state['updated'] = now
         _seen[f'{typ}/{code}'] = round(now)
         if typ == 'core' and code in TEXT_CODES or typ == 'ssnc' and code == 'snam':
             _state[TEXT_CODES[code]] = data.decode('utf-8', 'replace').strip() or None
+        elif typ == 'core' and code == 'mper':
+            _new_id = data.hex()
+        elif typ == 'ssnc' and code == 'mden':
+            # Metadatablocket klart. Ny låt (annat mper) = börja räkna från noll.
+            # AirPlay 2 från iPhone skickar sällan prgr, så positionen uppskattas
+            # från låtbytet; spolning inne i en låt syns inte.
+            key = _new_id or _state['title']
+            if key and key != _track_id:
+                _track_id = key
+                _progress = (0.0, _length or 0.0, now)   # ersätts om prgr kommer
+                _estimated = True
         elif typ == 'core' and code == 'astm':
             # Låtlängd i millisekunder (DAAP songtime), skickas även med AirPlay 2
             if len(data) == 4:
@@ -72,7 +86,7 @@ def _handle(typ, code, data):
             for k in ('title', 'artist', 'album', 'genre'):
                 _state[k] = None
             _length = None
-            _progress = None
+            _new_id = None
         elif typ == 'ssnc' and code in ('pbeg', 'prsm'):
             if _state['state'] == 'stopped':
                 _state['started'] = now
@@ -88,6 +102,8 @@ def _handle(typ, code, data):
                           genre=None, client=None, cover=None, started=None)
             _progress = None
             _length = None
+            _track_id = _new_id = None
+            _estimated = False
             _cover = (None, None)
         elif typ == 'ssnc' and code == 'prgr':
             # "start/aktuell/slut" i RTP-ramar
@@ -95,6 +111,7 @@ def _handle(typ, code, data):
                 start, cur, end = (int(x) for x in data.decode().split('/'))
                 _progress = ((cur - start) % 2**32 / RATE,
                              (end - start) % 2**32 / RATE, now)
+                _estimated = False
             except ValueError:
                 pass
         elif typ == 'ssnc' and code == 'PICT':
@@ -150,8 +167,14 @@ def nowplaying():
     with _lock:
         out = dict(_state)
         if _progress:
-            out['position'] = round(_position_locked(now), 1)
-            out['duration'] = round(_progress[1], 1)
+            dur = _progress[1] or _length or 0.0
+            _p = (_progress[0], dur, _progress[2])
+            pos, _d, t = _p
+            if _state['state'] == 'playing':
+                pos += now - t
+            out['position'] = round(min(pos, dur) if dur else pos, 1)
+            out['duration'] = round(dur, 1) if dur else None
+            out['position_estimated'] = _estimated
         else:
             # Utan prgr vet vi längden men inte var i låten vi är
             out['position'] = None
