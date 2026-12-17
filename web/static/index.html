@@ -35,6 +35,11 @@
   .dot.on { background: var(--ok); box-shadow: 0 0 0 4px rgba(76,194,122,.15); }
   .dot.err { background: var(--danger); }
 
+  .np { display: flex; gap: 14px; align-items: center; }
+  .np img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--line); flex: none; }
+  .np .t { font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .np .a { color: var(--muted); font-size: 14px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .np > div { min-width: 0; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px; margin-bottom: 14px; }
   .label { display: flex; justify-content: space-between; color: var(--muted);
     font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
@@ -115,6 +120,14 @@
       <div class="sub"><i class="dot" id="dot"></i><span id="summary">Ansluter…</span></div>
     </div>
   </header>
+
+  <section class="card hidden" id="npCard">
+    <div class="label"><span>Spelas nu</span><span id="npState"></span></div>
+    <div class="np">
+      <img id="npCover" alt="" class="hidden">
+      <div><div class="t" id="npTitle">–</div><div class="a" id="npArtist"></div></div>
+    </div>
+  </section>
 
   <section class="card" id="volCard">
     <div class="label"><span>Volym</span><span id="limit"></span></div>
@@ -269,6 +282,21 @@ async function refresh() {
   render();
 }
 
+async function refreshNowPlaying() {
+  if (document.hidden) return;
+  let np;
+  try { np = await api('/api/nowplaying'); } catch (e) { return; }
+  const show = np.state !== 'stopped' && (np.title || np.artist);
+  $('npCard').classList.toggle('hidden', !show);
+  if (!show) return;
+  $('npTitle').textContent = np.title || '–';
+  $('npArtist').textContent = [np.artist, np.album].filter(Boolean).join(' · ');
+  $('npState').textContent = (np.state === 'paused' ? 'Pausad' : 'AirPlay') + (np.client ? ' från ' + np.client : '');
+  const img = $('npCover');
+  if (np.cover_url) { if (img.getAttribute('src') !== np.cover_url) img.src = np.cover_url; img.classList.remove('hidden'); }
+  else img.classList.add('hidden');
+}
+
 function fmt(item, v) {
   if (item.type === 'toggle') return v === 'On' ? 'På' : 'Av';
   // Dolby DRC: 100 % = full dynamik, alltså ingen kompression (= av). Lägre värden komprimerar.
@@ -310,7 +338,7 @@ async function loadSettings() {
   } catch (e) { list.innerHTML = `<div class="note">Kunde inte läsa inställningar: ${e.message}</div>`; }
 }
 
-function startPolling() { clearInterval(pollTimer); pollTimer = setInterval(refresh, 3000); refresh(); }
+function startPolling() { clearInterval(pollTimer); pollTimer = setInterval(() => { refresh(); refreshNowPlaying(); }, 3000); refresh(); refreshNowPlaying(); }
 
 async function init() {
   cfg = await api('/api/config');

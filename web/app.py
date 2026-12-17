@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Webbstyrning för NAD T737. Kör: python3 app.py  (port 8080)"""
 import json, os, re, threading, time
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 from nadlib import NAD
+import metadata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = json.load(open(os.path.join(HERE, 'config.json'), encoding='utf-8'))
@@ -104,6 +105,22 @@ def status():
         return jsonify(dict(_status))
 
 
+@app.get('/api/nowplaying')
+def nowplaying():
+    """Låten som spelas via AirPlay just nu (från Shairport Sync)."""
+    np = metadata.nowplaying()
+    np['cover_url'] = f"/api/cover?v={np['cover']}" if np['cover'] else None
+    return jsonify(np)
+
+
+@app.get('/api/cover')
+def cover():
+    data, mime = metadata.cover()
+    if not data:
+        return Response(status=404)
+    return Response(data, mimetype=mime, headers={'Cache-Control': 'max-age=86400'})
+
+
 @app.get('/api/settings')
 def settings():
     try:
@@ -169,4 +186,5 @@ def cmd():
 
 if __name__ == '__main__':
     threading.Thread(target=_poller, daemon=True).start()
+    metadata.start()
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 8080)), threaded=True)

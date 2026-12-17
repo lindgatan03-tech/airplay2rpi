@@ -30,10 +30,10 @@ Raspberry Pi OS Lite 32-bit (Trixie), kernel 6.18. All egen kod finns i repot oc
 
 | Tjänst eller fil | Plats på Pi:n | Gör |
 | --- | --- | --- |
-| shairport-sync 5.6.3 + nqptp | byggda från källkod | AirPlay 2 |
+| shairport-sync 5.6.3 + nqptp | byggda från källkod | AirPlay 2. Byggs med `--with-metadata` för låtinformation (`scripts/enable-metadata.sh`) |
 | `/etc/shairport-sync.conf` |  | Ut på `hw:CARD=CODEC`. Kör `nad.py on` före aktivt läge och vid varje uppspelningsstart, `nad.py off` efter 300 s. `wait_for_completion = "no"` |
 | `nad.py` | `/usr/local/bin/` | `on`, `off`, `status`. Läser config.json varje gång |
-| nad-web (`app.py`, `nadlib.py`) | `/opt/nad-web/` | Mobilapp och REST-API på port 8080. Läser av NAD:en varannan sekund i bakgrunden och svarar från minnet |
+| nad-web (`app.py`, `nadlib.py`, `metadata.py`) | `/opt/nad-web/` | Mobilapp och REST-API på port 8080. Läser av NAD:en varannan sekund i bakgrunden och svarar från minnet. Läser låtinformation från `/tmp/shairport-sync-metadata` och visar den på `/api/nowplaying` och `/api/cover` |
 | nad-cec (`cec_watch.py`) | `/opt/nad-web/` | Läser TV:ns ström via CEC var 3:e sekund och skriver `/run/nad-tv-state.json` |
 | `config.json` | `/opt/nad-web/` | Alla inställningar, se nedan |
 | Lås | `/run/lock/nad-serial.lock` | Delas av alla program som pratar med serieporten |
@@ -112,11 +112,13 @@ journalctl -u shairport-sync -n 20 --no-pager
 # NAD direkt
 sudo /usr/local/bin/nad.py status
 curl -s localhost:8080/api/status
+curl -s localhost:8080/api/nowplaying   # låten som spelas via AirPlay
 
 # Uppdatera från repot
 cd ~/airplay2rpi && git pull
 sudo cp scripts/nad.py /usr/local/bin/nad.py
-sudo cp web/app.py web/cec_watch.py web/nadlib.py /opt/nad-web/
+sudo cp web/app.py web/cec_watch.py web/nadlib.py web/metadata.py /opt/nad-web/
+sudo cp web/static/* /opt/nad-web/static/
 sudo systemctl restart nad-web nad-cec shairport-sync
 
 # Stäng av säkert innan strömmen dras
@@ -129,6 +131,7 @@ sudo shutdown -h now
 - [ ] Större högtalare: ställ om fronterna till Large i appen när de kommer.
 - [ ] Justera `airplay_volume` med de nya högtalarna. Med UCA202 ligger lyssningsnivån ofta runt −10 dB.
 - [ ] Grammofon på en ledig källa (3–5). Gammal skivspelare, så ett MM-phono-steg behövs troligen.
-- [ ] Home Assistant: visa ATV- och Airplay-status på dashboarden via REST-API:t.
+- [x] Home Assistant: ATV- och Airplay-status på dashboarden via REST-API:t.
+- [ ] Låtinformation: kör `scripts/enable-metadata.sh` och lägg in REST-sensorn för `/api/nowplaying` i Home Assistant.
 
 Kod: [github.com/lindgatan03-tech/airplay2rpi](https://github.com/lindgatan03-tech/airplay2rpi)

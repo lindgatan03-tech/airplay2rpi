@@ -23,7 +23,7 @@ cd ~
 [ -d shairport-sync ] || git clone https://github.com/mikebrady/shairport-sync.git
 cd shairport-sync && git pull && autoreconf -fi
 ./configure --sysconfdir=/etc --with-alsa --with-soxr --with-avahi --with-ssl=openssl \
-  --with-systemd-startup --with-airplay-2
+  --with-systemd-startup --with-airplay-2 --with-metadata
 make -j2 && sudo make install
 
 sudo install -m 0755 "$REPO/scripts/ljudinfo.sh" /usr/local/bin/ljudinfo.sh

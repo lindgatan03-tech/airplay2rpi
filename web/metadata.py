@@ -1,0 +1,153 @@
+"""Läser låtinformation (metadata) från Shairport Sync.
+
+Shairport Sync skriver metadata som XML-poster till en named pipe när
+metadata är påslaget i /etc/shairport-sync.conf:
+
+    <item><type>636f7265</type><code>6d696e6d</code><length>13</length>
+    <data encoding="base64">SG90ZWwgQ2FsaWZvcm5pYQ==</data></item>
+
+type/code är fyra ASCII-tecken i hex (t.ex. core/minm = titel).
+Den här modulen läser pipen i en egen tråd och håller aktuellt läge i minnet.
+"""
+import base64, hashlib, os, re, threading, time
+
+PIPE = os.environ.get('SHAIRPORT_METADATA_PIPE', '/tmp/shairport-sync-metadata')
+RATE = 44100          # RTP-tidsstämplar räknas i ljudramar à 44,1 kHz
+
+ITEM_RE = re.compile(
+    rb'<item><type>([0-9a-f]{8})</type><code>([0-9a-f]{8})</code>'
+    rb'<length>(\d+)</length>(?:\s*<data encoding="base64">\s*(.*?)\s*</data>)?\s*</item>',
+    re.S)
+
+_lock = threading.Lock()
+_state = {
+    'state': 'stopped',      # playing | paused | stopped
+    'title': None, 'artist': None, 'album': None, 'genre': None,
+    'client': None,          # namnet på telefonen/datorn som spelar
+    'cover': None,           # sha1 av omslaget, None om det saknas
+    'started': None,         # tid då uppspelningen började
+    'updated': None,
+}
+_progress = None             # (position_s, duration_s, mottaget_tid)
+_cover = (None, None)        # (bytes, mime)
+
+TEXT_CODES = {
+    'minm': 'title',
+    'asar': 'artist',
+    'asal': 'album',
+    'asgn': 'genre',
+    'snam': 'client',
+}
+
+
+def _hex4(h):
+    return bytes.fromhex(h.decode()).decode('ascii', 'replace')
+
+
+def _mime(data):
+    if data[:3] == b'\xff\xd8\xff':
+        return 'image/jpeg'
+    if data[:8] == b'\x89PNG\r\n\x1a\n':
+        return 'image/png'
+    return 'application/octet-stream'
+
+
+def _handle(typ, code, data):
+    global _progress, _cover
+    now = time.time()
+    with _lock:
+        _state['updated'] = now
+        if typ == 'core' and code in TEXT_CODES or typ == 'ssnc' and code == 'snam':
+            _state[TEXT_CODES[code]] = data.decode('utf-8', 'replace').strip() or None
+        elif typ == 'ssnc' and code == 'mdst':
+            # Ny låt: töm fälten så att gammal artist/album inte blir kvar
+            for k in ('title', 'artist', 'album', 'genre'):
+                _state[k] = None
+        elif typ == 'ssnc' and code in ('pbeg', 'prsm'):
+            if _state['state'] == 'stopped':
+                _state['started'] = now
+            _state['state'] = 'playing'
+            if _progress:
+                _progress = (_position_locked(now), _progress[1], now)
+        elif typ == 'ssnc' and code == 'pfls':
+            if _state['state'] == 'playing':
+                _progress = (_position_locked(now), _progress[1], now) if _progress else None
+                _state['state'] = 'paused'
+        elif typ == 'ssnc' and code == 'pend':
+            _state.update(state='stopped', title=None, artist=None, album=None,
+                          genre=None, client=None, cover=None, started=None)
+            _progress = None
+            _cover = (None, None)
+        elif typ == 'ssnc' and code == 'prgr':
+            # "start/aktuell/slut" i RTP-ramar
+            try:
+                start, cur, end = (int(x) for x in data.decode().split('/'))
+                _progress = ((cur - start) % 2**32 / RATE,
+                             (end - start) % 2**32 / RATE, now)
+            except ValueError:
+                pass
+        elif typ == 'ssnc' and code == 'PICT':
+            if data:
+                _cover = (data, _mime(data))
+                _state['cover'] = hashlib.sha1(data).hexdigest()[:12]
+            else:
+                _cover = (None, None)
+                _state['cover'] = None
+
+
+def _position_locked(now):
+    pos, dur, t = _progress
+    if _state['state'] == 'playing':
+        pos += now - t
+    return min(pos, dur) if dur else pos
+
+
+def _reader():
+    buf = b''
+    while True:
+        if not os.path.exists(PIPE):
+            time.sleep(5)        # Shairport Sync skapar pipen när den startar
+            continue
+        try:
+            with open(PIPE, 'rb', buffering=0) as f:
+                while True:
+                    chunk = f.read(65536)
+                    if not chunk:
+                        break    # skrivaren stängde – öppna igen
+                    buf += chunk
+                    end = 0
+                    for m in ITEM_RE.finditer(buf):
+                        end = m.end()
+                        try:
+                            data = base64.b64decode(m.group(4)) if m.group(4) else b''
+                            _handle(_hex4(m.group(1)), _hex4(m.group(2)), data)
+                        except Exception:
+                            pass
+                    buf = buf[end:]
+                    if len(buf) > 4_000_000:   # skräp utan avslut – börja om
+                        buf = b''
+        except OSError:
+            time.sleep(5)
+
+
+def start():
+    threading.Thread(target=_reader, daemon=True, name='metadata').start()
+
+
+def nowplaying():
+    now = time.time()
+    with _lock:
+        out = dict(_state)
+        if _progress:
+            out['position'] = round(_position_locked(now), 1)
+            out['duration'] = round(_progress[1], 1)
+        else:
+            out['position'] = out['duration'] = None
+    out['playing'] = out['state'] == 'playing'
+    out['pipe'] = os.path.exists(PIPE)
+    return out
+
+
+def cover():
+    with _lock:
+        return _cover

@@ -58,6 +58,21 @@ Med Tailscale på Pi:n (`curl -fsSL https://tailscale.com/install.sh | sh && sud
 
 <br clear="right">
 
+## Låtinformation (metadata) till appen och Home Assistant
+
+```bash
+./scripts/enable-metadata.sh
+```
+
+Bygger om Shairport Sync med `--with-metadata` (20–30 minuter på Pi 2, AirPlay är nere under tiden) och uppdaterar webbappen. Telefonen eller datorn skickar titel, artist, album och omslag via AirPlay. Shairport Sync skriver dem till pipen `/tmp/shairport-sync-metadata`, och `web/metadata.py` läser pipen i bakgrunden.
+
+- `GET /api/nowplaying`: `state` (playing, paused, stopped), `title`, `artist`, `album`, `genre`, `client` (enheten som spelar), `position` och `duration` i sekunder, `cover_url`
+- `GET /api/cover`: omslaget som bild (404 om inget finns)
+- Appen visar en ruta *Spelas nu* överst medan något spelas
+- Home Assistant hämtar `/api/nowplaying` med en REST-sensor och visar låten i rutan *Spelas nu* på Media-sidan
+
+Ingen MQTT behövs. Metadata från Apple TV går inte den här vägen; den kommer direkt till Home Assistant via Apple TV-integrationen.
+
 ## TV-automatik via HDMI-CEC
 
 ```bash
@@ -133,5 +148,6 @@ Används inte längre: Pi:n sitter nu direkt i TV:n för CEC, och de raderna må
 | `scripts/nad.py` | Styr T737 via RS232: on, off, status |
 | `scripts/setup-nad-control.sh` | Installerar RS232-styrningen och automatiken |
 | `scripts/setup-nad-web.sh` | Installerar webbstyrningen (port 8080) |
+| `scripts/enable-metadata.sh` | Bygger om Shairport Sync med metadata och slår på låtinformationen |
 | `scripts/setup-nad-cec.sh` | Installerar TV-automatiken via HDMI-CEC |
-| `web/` | Webbserver (Flask), sida och `config.json` |
+| `web/` | Webbserver (Flask), sida, `metadata.py` (låtinformation) och `config.json` |
