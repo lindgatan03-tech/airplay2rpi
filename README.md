@@ -123,6 +123,7 @@ Används inte längre: Pi:n sitter nu direkt i TV:n för CEC, och de raderna må
 
 | Fil | Innehåll |
 | --- | --- |
+| `docs/overlamning.md` | Överlämning: hårdvara, kopplingar, beteende, fallgropar och kommandon |
 | `config/shairport-sync.optical.conf` | Konfiguration för NAD T737 via UCA202 (optiskt, bitperfekt) |
 | `config/shairport-sync.analog.conf` | Konfiguration för Geneva via 3,5 mm |
 | `firmware/edid-nad.bin` | Egen EDID från HDMI-tiden (används inte längre) |
