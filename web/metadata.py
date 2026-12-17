@@ -9,9 +9,13 @@ metadata är påslaget i /etc/shairport-sync.conf:
 type/code är fyra ASCII-tecken i hex (t.ex. core/minm = titel).
 Den här modulen läser pipen i en egen tråd och håller aktuellt läge i minnet.
 """
-import base64, hashlib, os, re, threading, time
+import base64, hashlib, json, os, re, threading, time
 
 PIPE = os.environ.get('SHAIRPORT_METADATA_PIPE', '/tmp/shairport-sync-metadata')
+# Läget sparas här så att en omstart av webbappen mitt i en låt inte tappar det.
+# /tmp töms vid omstart av Pi:n, vilket är rätt: då spelas inget.
+SAVE = os.environ.get('NOWPLAYING_SAVE', '/tmp/nad-web-nowplaying')
+SAVE_MAX_AGE = 15 * 60
 RATE = 44100          # RTP-tidsstämplar räknas i ljudramar à 44,1 kHz
 
 ITEM_RE = re.compile(
@@ -126,6 +130,48 @@ def _handle(typ, code, data):
             else:
                 _cover = (None, None)
                 _state['cover'] = None
+        if code in ('mden', 'pbeg', 'prsm', 'pfls', 'pend', 'prgr', 'PICT'):
+            _save_locked()
+
+
+def _save_locked():
+    """Skriver läget till disk (anropas med _lock hållet)."""
+    try:
+        data = {'state': _state, 'progress': _progress, 'length': _length,
+                'track_id': _track_id, 'estimated': _estimated, 'saved': time.time()}
+        tmp = SAVE + '.json.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(data, f)
+        os.replace(tmp, SAVE + '.json')
+        if _cover[0]:
+            with open(SAVE + '.cover', 'wb') as f:
+                f.write(_cover[0])
+        elif os.path.exists(SAVE + '.cover'):
+            os.remove(SAVE + '.cover')
+    except OSError:
+        pass
+
+
+def _load():
+    """Läser in sparat läge vid start, om det är färskt och något spelade."""
+    global _progress, _length, _track_id, _estimated, _cover
+    try:
+        with open(SAVE + '.json', encoding='utf-8') as f:
+            data = json.load(f)
+        if time.time() - data.get('saved', 0) > SAVE_MAX_AGE or data['state'].get('state') == 'stopped':
+            return
+        with _lock:
+            _state.update(data['state'])
+            _progress = tuple(data['progress']) if data.get('progress') else None
+            _length = data.get('length')
+            _track_id = data.get('track_id')
+            _estimated = data.get('estimated', False)
+            if os.path.exists(SAVE + '.cover'):
+                with open(SAVE + '.cover', 'rb') as f:
+                    c = f.read()
+                _cover = (c, _mime(c))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
 
 
 def _position_locked(now):
@@ -164,6 +210,7 @@ def _reader():
 
 
 def start():
+    _load()
     threading.Thread(target=_reader, daemon=True, name='metadata').start()
 
 
