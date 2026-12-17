@@ -78,6 +78,7 @@ Viktiga värden i `config.json`:
 | `Main.Volume=<värde>` gör inget | T737 ignorerar absolut volym | Stega med `Main.Volume+` och `-` |
 | `Main.Source=1` landar på 2 | Avstängd källa hoppas över | Aktivera källan i NAD:ens Source Setup |
 | Källa tyst trots analogt ljud | Digital Audio satt men ingen optisk signal | Digital Audio Off, eller koppla in optiskt |
+| Dolby DRC går inte att stänga av | T737 har bara 25–100 %, där 100 % är full dynamik | 100 % = ingen kompression, visas som Av i appen |
 | `Source1.*`-frågor svarar Unknown | RS232 når inte källinställningarna | Ändra i OSD-menyn |
 | NAD startar inte med TV efter natten | CEC-adressen fastnar på f.f.f.f efter djup standby | nad-cec gör `echo detect` till DRM och registrerar om sig automatiskt |
 | Samsung svarar inte i standby | Djup standby | Två missade svar räknas som av |

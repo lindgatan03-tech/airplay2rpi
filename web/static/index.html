@@ -271,6 +271,8 @@ async function refresh() {
 
 function fmt(item, v) {
   if (item.type === 'toggle') return v === 'On' ? 'På' : 'Av';
+  // Dolby DRC: 100 % = full dynamik, alltså ingen kompression (= av). Lägre värden komprimerar.
+  if (item.key === 'Dolby.DRC' && parseInt(v) === 100) return 'Av (100 %)';
   if (item.unit && /^[-+]?\d+(\.\d+)?$/.test(v)) return (parseFloat(v) > 0 ? '+' : '') + parseFloat(v) + ' ' + item.unit;
   return v;
 }
