@@ -43,7 +43,10 @@ class NAD:
             if chunk:
                 buf += chunk
                 if key:
-                    for part in buf.replace('\n', '\r').split('\r'):
+                    # Bara hela rader (avslutade med CR). Annars kan en halv rad
+                    # tolkas, t.ex. "Main.Volume=-3" av "Main.Volume=-35".
+                    lines = buf.replace('\n', '\r').split('\r')[:-1]
+                    for part in lines:
                         if part.startswith(f'Main.{key}='):
                             return part.split('=', 1)[1].strip()
                 elif buf.strip() and buf.endswith('\r'):
