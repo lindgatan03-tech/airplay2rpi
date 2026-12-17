@@ -68,6 +68,8 @@ Bygger om Shairport Sync med `--with-metadata` (20–30 minuter på Pi 2, AirPla
 
 - `GET /api/nowplaying`: `state` (playing, paused, stopped), `title`, `artist`, `album`, `genre`, `client` (enheten som spelar), `position` och `duration` i sekunder, `cover_url`
 - `GET /api/cover`: omslaget som bild (404 om inget finns)
+- `GET /api/metadata-codes`: felsökning, vilka metadatakoder som kommit och när
+- Med AirPlay 2 från iPhone skickas låtlängden (`core/astm`) men oftast inte förloppet (`ssnc/prgr`). Då är `duration` satt och `position` tom
 - Appen visar en ruta *Spelas nu* överst medan något spelas
 - Home Assistant hämtar `/api/nowplaying` med en REST-sensor och visar låten i rutan *Spelas nu* på Media-sidan
 

@@ -30,6 +30,8 @@ _state = {
 }
 _progress = None             # (position_s, duration_s, mottaget_tid)
 _cover = (None, None)        # (bytes, mime)
+_length = None               # låtlängd i sekunder från core/astm
+_seen = {}                   # senast sedda koder, för felsökning
 
 TEXT_CODES = {
     'minm': 'title',
@@ -53,16 +55,24 @@ def _mime(data):
 
 
 def _handle(typ, code, data):
-    global _progress, _cover
+    global _progress, _cover, _length
     now = time.time()
     with _lock:
         _state['updated'] = now
+        _seen[f'{typ}/{code}'] = round(now)
         if typ == 'core' and code in TEXT_CODES or typ == 'ssnc' and code == 'snam':
             _state[TEXT_CODES[code]] = data.decode('utf-8', 'replace').strip() or None
+        elif typ == 'core' and code == 'astm':
+            # Låtlängd i millisekunder (DAAP songtime), skickas även med AirPlay 2
+            if len(data) == 4:
+                ms = int.from_bytes(data, 'big')
+                _length = ms / 1000 if ms else None
         elif typ == 'ssnc' and code == 'mdst':
             # Ny låt: töm fälten så att gammal artist/album inte blir kvar
             for k in ('title', 'artist', 'album', 'genre'):
                 _state[k] = None
+            _length = None
+            _progress = None
         elif typ == 'ssnc' and code in ('pbeg', 'prsm'):
             if _state['state'] == 'stopped':
                 _state['started'] = now
@@ -77,6 +87,7 @@ def _handle(typ, code, data):
             _state.update(state='stopped', title=None, artist=None, album=None,
                           genre=None, client=None, cover=None, started=None)
             _progress = None
+            _length = None
             _cover = (None, None)
         elif typ == 'ssnc' and code == 'prgr':
             # "start/aktuell/slut" i RTP-ramar
@@ -142,10 +153,18 @@ def nowplaying():
             out['position'] = round(_position_locked(now), 1)
             out['duration'] = round(_progress[1], 1)
         else:
-            out['position'] = out['duration'] = None
+            # Utan prgr vet vi längden men inte var i låten vi är
+            out['position'] = None
+            out['duration'] = round(_length, 1) if _length else None
     out['playing'] = out['state'] == 'playing'
     out['pipe'] = os.path.exists(PIPE)
     return out
+
+
+def seen():
+    """Vilka metadatakoder som har kommit och när (felsökning)."""
+    with _lock:
+        return dict(sorted(_seen.items()))
 
 
 def cover():

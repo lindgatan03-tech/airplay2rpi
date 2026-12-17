@@ -113,6 +113,12 @@ def nowplaying():
     return jsonify(np)
 
 
+@app.get('/api/metadata-codes')
+def metadata_codes():
+    """Felsökning: metadatakoder från Shairport Sync och när de senast kom."""
+    return jsonify(metadata.seen())
+
+
 @app.get('/api/cover')
 def cover():
     data, mime = metadata.cover()
