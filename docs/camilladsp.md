@@ -1,5 +1,7 @@
 # Equalizer och rumskorrigering med CamillaDSP (gren `camilladsp`)
 
+**Pausad 21 december 2026, inte provad på Pi:n.** Rummets akustik (glasväggen vid höger högtalare) ska åtgärdas först, se Öppna punkter i `docs/overlamning.md`.
+
 Plan för att lägga en equalizer och rumskorrigering mellan Shairport Sync och UCA202, för AirPlay till NAD T737 med Audio Pro Stage 5. Allt ligger i grenen `camilladsp` tills det är provat. `main` är oförändrad.
 
 ## Varför
@@ -55,7 +57,7 @@ cd ~/airplay2rpi && git fetch && git checkout camilladsp
 
 ### 2. Mäta rummet (REW)
 
-- **Utrustning:** Yamahas YPAO-mikrofon från landet, Boya BY-CIP (Kjell 20033, TRS-hona till TRRS-hane) och MacBook Air. Systeminställningar → Ljud → Inmatning ska visa *Extern mikrofon*.
+- **Utrustning:** Yamahas YPAO-mikrofon från landet och MacBook Air. **Boya BY-CIP fungerar inte** (provat 21 december 2026): YPAO-mikrofonen har en 2-polig kontakt (TS), och adaptern kortsluter då mikrofonpolen. Använd i stället ett USB-ljudkort med separat mikrofoningång (rosa uttag), eller en USB-mätmikrofon (UMIK-1/2) med kalibreringsfil. Ingången väljs i REW.
 - **REW** (Room EQ Wizard, gratis) på Macen. Ingång: Extern mikrofon. Utgång: AirPlay till airplay2rpi. Ställ in AirPlay-fördröjningen med REW:s timing reference eller acoustic timing.
 - **Förinställning:** kör mätningen med **Neutral**, så att rummet mäts som det är.
 - **Mikrofonen** står i lyssningsplatsen i öronhöjd och pekar upp i taket. Mät 3–5 punkter runt soffan och ta medelvärdet ("Average the responses").
