@@ -78,7 +78,7 @@ Home Assistant (Lindgatan) hämtar `/api/nowplaying` varje sekund med en REST-se
 
 ```yaml
 rest:
-  - resource: http://192.168.51.207:8080/api/nowplaying
+  - resource: http://<pi-ip>:8080/api/nowplaying
     scan_interval: 1
     timeout: 2
     sensor:
@@ -94,7 +94,7 @@ recorder:
       - sensor.airplay_spelas_nu
 ```
 
-Omslaget i HA hämtas av webbläsaren direkt från Pi:n via Tailscale-adressen (`http://100.66.214.121:8080/api/cover?v=…`), så det fungerar även borta. Fjärrkontrollen visas i HA som en iframe mot samma adress.
+Omslaget i HA hämtas av webbläsaren direkt från Pi:n via Tailscale-adressen (`http://<tailscale-ip>:8080/api/cover?v=…`), så det fungerar även borta. Fjärrkontrollen visas i HA som en iframe mot samma adress.
 
 Ingen MQTT behövs. Metadata från Apple TV går inte den här vägen; den kommer direkt till Home Assistant via Apple TV-integrationen.
 
