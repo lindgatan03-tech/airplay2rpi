@@ -1,6 +1,6 @@
 # Överlämning: airplay2rpi och NAD T737
 
-Per 17 december 2026.
+**Status 21 december 2026: projektet är pausat.** Allt i drift fungerar. Kvar är rummets akustik, rumskorrigering (CamillaDSP, ej provad), `airplay_volume` och grammofonen, se Öppna punkter.
 
 En Raspberry Pi 2 gör NAD T737-receivern till en AirPlay 2-mottagare med RS232-styrning, mobilapp och automatisk start från Apple TV via HDMI-CEC. Allt fungerar per 17 december. Dokumentet sammanfattar hur allt hänger ihop, så att arbetet kan fortsätta utan att läsa hela historiken.
 
@@ -134,10 +134,11 @@ sudo shutdown -h now
 - [x] Officiell Pi-adapter behövs inte: IKEA-laddarens USB-C-utgång ensam ger 0x0 i `vcgencmd get_throttled`.
 - [x] Större högtalare: Audio Pro Stage 5 på plats (16 december 2026).
 - [x] Fronterna står på Large och Subwoofer på Off (kontrollerat 17 december 2026).
-- [ ] Rumskorrigering: mät rummet med REW och Yamahas YPAO-mikrofon (via headset-adapter på MacBook Air), sedan CamillaDSP på Pi:n i en egen gren.
+- [ ] Rummet först (pausat 21 december 2026). En glasvägg till höger om höger högtalare ger en stark reflex som suddar ut instrumenten. I tur och ordning: vinkla in båda högtalarna mer (mot en punkt strax framför lyssnaren), flytta uppställningen bort från glaset, sätt en gardin vid reflexpunkten (hitta den med en spegel) och sänk höger kanal 0,5–1 dB bara som sista utväg. Prova också att ta bort eller täcka glasbordet, Tone defeat på och exakt symmetri.
+- [ ] Rumskorrigering (pausad 21 december 2026): CamillaDSP ligger i grenen `camilladsp` med plan i `docs/camilladsp.md`, men är inte provad på Pi:n. Boya BY-CIP fungerar inte med YPAO-mikrofonen, som har en 2-polig kontakt (TS). Nästa steg: ett USB-ljudkort med separat mikrofoningång, eller en USB-mätmikrofon (UMIK-1/2) med kalibreringsfil.
 - [ ] Justera `airplay_volume` med de nya högtalarna. Med UCA202 ligger lyssningsnivån ofta runt −10 dB.
 - [ ] Grammofon på en ledig källa (3–5). Gammal skivspelare, så ett MM-phono-steg behövs troligen.
 - [x] Home Assistant: ATV- och Airplay-status på dashboarden via REST-API:t.
-- [x] Låtinformation (17 dec 2026): Shairport Sync byggd med metadata; HA-sensorn `sensor.airplay_spelas_nu` (REST mot `http://192.168.51.207:8080/api/nowplaying` varje sekund, undantagen från historiken) visas i rutan Spelas nu på Media-sidan, med omslag och tid. Fjärrkontrollen ligger som iframe mot `http://100.66.214.121:8080`.
+- [x] Låtinformation (17 dec 2026): Shairport Sync byggd med metadata; HA-sensorn `sensor.airplay_spelas_nu` (REST mot `http://<pi-ip>:8080/api/nowplaying` varje sekund, undantagen från historiken) visas i rutan Spelas nu på Media-sidan, med omslag och tid. Fjärrkontrollen ligger som iframe mot `http://airplay2streamer:8080`.
 
 Kod: [github.com/lindgatan03-tech/airplay2rpi](https://github.com/lindgatan03-tech/airplay2rpi)
