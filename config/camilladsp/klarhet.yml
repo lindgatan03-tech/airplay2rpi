@@ -1,0 +1,32 @@
+title: Klarhet
+description: >-
+  Experimentell, utan mätning. Mindre "gröt" runt 250 Hz och lite mer närvaro
+  runt 3 kHz, så att röster och instrument lyfter ur ljudmattan.
+  -2 dB marginal före förstärkningen.
+filters:
+  marginal:
+    type: Gain
+    parameters:
+      gain: -2.0
+  grot:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 250
+      gain: -2.0
+      q: 1.0
+  narvaro:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 3000
+      gain: 1.5
+      q: 1.0
+  dither:
+    type: Dither
+    parameters:
+      type: Shibata441
+      bits: 16
+pipeline:
+  - type: Filter
+    names: [marginal, grot, narvaro, dither]

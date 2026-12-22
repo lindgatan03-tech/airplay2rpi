@@ -1,0 +1,28 @@
+title: Stram bas
+description: >-
+  Experimentell, utan mätning. Tar ner basen lite där små rum (10–15 m²) brukar
+  ha sina första stående vågor (ca 40–70 Hz) och dämpar det breda "dånet" under
+  120 Hz. Bara sänkningar. Låter tystare – höj NAD:en 1–2 dB när du jämför.
+filters:
+  rumstopp:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 50
+      gain: -3.0
+      q: 1.4
+  basmatta:
+    type: Biquad
+    parameters:
+      type: Lowshelf
+      freq: 120
+      gain: -2.0
+      q: 0.7
+  dither:
+    type: Dither
+    parameters:
+      type: Shibata441
+      bits: 16
+pipeline:
+  - type: Filter
+    names: [rumstopp, basmatta, dither]

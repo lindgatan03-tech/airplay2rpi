@@ -1,0 +1,31 @@
+title: Kväll
+description: >-
+  För låg volym på kvällen: mer bas och lite luft i diskanten (enkel loudness).
+  -6 dB marginal före förstärkningarna så att inget överstyr.
+filters:
+  marginal:
+    type: Gain
+    parameters:
+      gain: -6.0
+  bas:
+    type: Biquad
+    parameters:
+      type: Lowshelf
+      freq: 100
+      gain: 5.0
+      q: 0.7
+  luft:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 8000
+      gain: 2.0
+      q: 0.7
+  dither:
+    type: Dither
+    parameters:
+      type: Shibata441
+      bits: 16
+pipeline:
+  - type: Filter
+    names: [marginal, bas, luft, dither]

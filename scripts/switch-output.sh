@@ -1,7 +1,9 @@
 #!/bin/bash
-# Byter ljudutgång: ./scripts/switch-output.sh optical|analog
+# Byter ljudutgång: ./scripts/switch-output.sh optical|analog|dsp
 #   optical  NAD T737 via Behringer UCA202 (optiskt). Pi:ns inbyggda ljud stängs av.
 #   analog   Geneva via Pi:ns 3,5 mm-utgång. Pi:ns inbyggda ljud slås på.
+#   dsp      Som optical, men via CamillaDSP (equalizer/rumskorrigering).
+#            Kräver scripts/setup-camilladsp.sh först.
 # "hdmi" accepteras som gammalt namn för optical.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,7 +28,19 @@ set_onboard_audio() {
 MODE="${1:-}"
 [ "$MODE" = "hdmi" ] && MODE=optical
 
+# CamillaDSP håller UCA202 öppen – stoppa den i alla lägen utom dsp
+if [ "$MODE" != dsp ] && systemctl list-unit-files camilladsp.service >/dev/null 2>&1; then
+  sudo systemctl disable --now camilladsp 2>/dev/null || true
+fi
+
 case "$MODE" in
+  dsp)
+    [ -x /usr/local/bin/camilladsp ] || { echo "CamillaDSP saknas – kör scripts/setup-camilladsp.sh först."; exit 1; }
+    sudo install -m 0644 "$REPO/config/shairport-sync.dsp.conf" /etc/shairport-sync.conf
+    set_onboard_audio off
+    amixer -q -c CODEC sset PCM 100% unmute 2>/dev/null && sudo alsactl store || true
+    sudo systemctl enable --now camilladsp
+    ;;
   optical)
     sudo install -m 0644 "$REPO/config/shairport-sync.optical.conf" /etc/shairport-sync.conf
     set_onboard_audio off
@@ -44,7 +58,7 @@ case "$MODE" in
     fi
     ;;
   *)
-    echo "Användning: $0 optical|analog"
+    echo "Användning: $0 optical|analog|dsp"
     exit 1
     ;;
 esac

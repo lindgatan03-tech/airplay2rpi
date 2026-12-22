@@ -1,0 +1,48 @@
+title: Rumskorrigering
+description: >-
+  Fylls i efter mätning med REW (YPAO-mikrofonen via Boya BY-CIP på MacBook Air).
+  Bara sänkningar av rummets bastoppar, därför räcker -3 dB marginal.
+  Alla filter står på 0 dB tills mätningen är gjord, så förinställningen är
+  ofarlig att välja redan nu.
+filters:
+  marginal:
+    type: Gain
+    parameters:
+      gain: -3.0
+  # Rummets toppar – frekvens, sänkning och Q från REW:s EQ-förslag
+  rum1:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 45
+      gain: 0.0
+      q: 4.0
+  rum2:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 70
+      gain: 0.0
+      q: 4.0
+  rum3:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 110
+      gain: 0.0
+      q: 4.0
+  rum4:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 160
+      gain: 0.0
+      q: 4.0
+  dither:
+    type: Dither
+    parameters:
+      type: Shibata441
+      bits: 16
+pipeline:
+  - type: Filter
+    names: [marginal, rum1, rum2, rum3, rum4, dither]

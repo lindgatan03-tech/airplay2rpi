@@ -1,0 +1,12 @@
+title: Neutral
+description: >-
+  Ingen ändring av ljudet. Gain 0 dB och ingen dither, så samplen går
+  oförändrade igenom (bitperfekt även via DSP). Används för att jämföra.
+filters:
+  noll:
+    type: Gain
+    parameters:
+      gain: 0.0
+pipeline:
+  - type: Filter
+    names: [noll]
