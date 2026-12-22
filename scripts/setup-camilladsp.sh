@@ -11,8 +11,12 @@ URL="https://github.com/HEnquist/camilladsp/releases/latest/download/$ASSET"
 # 1. ALSA-loopback (virtuellt ljudkort mellan Shairport Sync och CamillaDSP)
 echo snd-aloop | sudo tee /etc/modules-load.d/snd-aloop.conf >/dev/null
 echo 'options snd-aloop id=Loopback pcm_substreams=1' | sudo tee /etc/modprobe.d/snd-aloop.conf >/dev/null
-sudo modprobe snd-aloop id=Loopback pcm_substreams=1 || true
-aplay -l | grep -q Loopback && echo "Loopback finns." || { echo "Loopback saknas – avbryter."; exit 1; }
+if ! sudo modprobe snd-aloop id=Loopback pcm_substreams=1; then
+  echo "Kunde inte ladda snd-aloop för kärnan $(uname -r)."
+  ls /lib/modules/ | grep -qx "$(uname -r)" || echo "Modulerna för den kärnan saknas – troligen uppdaterad kärna utan omstart. Kör: sudo reboot"
+  exit 1
+fi
+aplay -l | grep -q Loopback && echo "Loopback finns." || { echo "Loopback saknas – avbryter. Se: aplay -l"; exit 1; }
 
 # 2. CamillaDSP (senaste versionen för armv7)
 tmp=$(mktemp -d)
