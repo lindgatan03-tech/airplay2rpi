@@ -1,0 +1,65 @@
+title: Mjuk och klar
+description: >-
+  Experimentell, utan mätning. Som Mjuk diskant men med klarare piano:
+  −2 dB "gröt" vid 250 Hz, +1 dB vid 1,2 kHz (anslag och klang i piano och röst)
+  och en mindre sänkning vid 3,5 kHz (−1 dB i stället för −1,5).
+  Glasvägg på höger kanal som förut. −1 dB marginal före förstärkningen.
+filters:
+  marginal:
+    type: Gain
+    parameters:
+      gain: -1.0
+  grot:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 250
+      gain: -2.0
+      q: 1.0
+  anslag:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 1200
+      gain: 1.0
+      q: 1.0
+  skran:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 3500
+      gain: -1.0
+      q: 1.2
+  topp:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 8000
+      gain: -1.0
+      q: 0.7
+  hoger_niva:
+    type: Gain
+    parameters:
+      gain: -0.5
+  hoger_diskant:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 4000
+      gain: -2.0
+      q: 0.7
+  dither:
+    type: Dither
+    parameters:
+      type: Shibata441
+      bits: 16
+pipeline:
+  - type: Filter
+    channels: [0, 1]
+    names: [marginal, grot, anslag, skran, topp]
+  - type: Filter
+    channels: [1]
+    names: [hoger_niva, hoger_diskant]
+  - type: Filter
+    channels: [0, 1]
+    names: [dither]
