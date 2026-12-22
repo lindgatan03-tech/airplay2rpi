@@ -57,6 +57,17 @@ Så jämför du:
 3. Lyssna efter: hörs sången som en punkt i mitten? Hörs enskilda instrument? Är basen fast eller dånig?
 4. Prova i ordningen glas, klarhet, stram och sist kombo.
 
+### Lyssningstest 22 december 2026
+
+DSP-läget är igång på Pi:n (CamillaDSP 4.1.3, ca 14 % processor, `throttled=0x0`). Valet blev **varm**:
+
+- **glas:** lite mjukare, men hihat och trummor i Tracy Chapman lät skräniga.
+- **mjuk:** inte skränigt, men pianot kunde vara klarare.
+- **piano:** Diana Krall godkänd, klockorna i Pink Floyd – Time utspridda i rummet. Elgitarren i Dire Straits (efter 4.30) lät hård.
+- **varm:** gitarren bättre, trummor och piano bra. Vald som aktiv förinställning.
+
+Förinställningen ligger kvar efter omstart (länken `/etc/camilladsp/active.yml`).
+
 ## Steg
 
 ### 1. Installera och prova Neutral (en kväll)
