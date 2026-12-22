@@ -109,7 +109,7 @@ DSP-läge för AirPlay: Shairport Sync → ALSA-loopback → CamillaDSP → UCA2
 ./scripts/switch-output.sh optical   # tillbaka till bitperfekt
 ```
 
-Profilerna: Varm, Neutral (ingen ändring), Kväll (loudness), Mjuk och klar, Mjuk diskant, Glasvägg, Klarhet, Stram bas, Kombination och Rumskorrigering (tom tills mätning).
+Profilerna: Varm, Neutral (ingen ändring), Kväll (loudness), Mjuk och klar, Mjuk diskant, Glasvägg, Klarhet, Stram bas och Kombination. Rumskorrigering är tom tills en mätning är gjord och visas därför inte i appen och HA (`HIDDEN` i `web/dsp.py`).
 
 ### Byta profil från appen och Home Assistant
 

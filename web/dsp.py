@@ -14,6 +14,8 @@ ACTIVE = os.path.join(DIR, 'active.yml')
 WS_HOST, WS_PORT = '127.0.0.1', 1234
 # Ordning i appen; okända förinställningar hamnar sist i bokstavsordning
 ORDER = ['varm', 'neutral', 'kvall', 'piano', 'mjuk', 'glas', 'klarhet', 'stram', 'kombo', 'rum']
+# Visas inte i appen/HA (rum är tom tills en mätning är gjord). Visas ändå om den är aktiv.
+HIDDEN = {'rum'}
 
 
 def _title(path):
@@ -34,6 +36,8 @@ def presets():
         return []
     names = [f[:-4] for f in os.listdir(DIR)
              if f.endswith('.yml') and f != 'active.yml' and not f.startswith('_')]
+    cur = current()
+    names = [n for n in names if n not in HIDDEN or n == cur]
     names.sort(key=lambda n: (ORDER.index(n) if n in ORDER else len(ORDER), n))
     return [{'name': n, 'title': _title(os.path.join(DIR, n + '.yml')) or n} for n in names]
 
