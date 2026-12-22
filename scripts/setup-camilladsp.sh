@@ -16,6 +16,8 @@ if ! sudo modprobe snd-aloop id=Loopback pcm_substreams=1; then
   ls /lib/modules/ | grep -qx "$(uname -r)" || echo "Modulerna för den kärnan saknas – troligen uppdaterad kärna utan omstart. Kör: sudo reboot"
   exit 1
 fi
+# Kortet dyker upp först en liten stund efter modprobe – vänta upp till 5 s
+for i in 1 2 3 4 5 6 7 8 9 10; do aplay -l 2>/dev/null | grep -q Loopback && break; sleep 0.5; done
 aplay -l | grep -q Loopback && echo "Loopback finns." || { echo "Loopback saknas – avbryter. Se: aplay -l"; exit 1; }
 
 # 2. CamillaDSP (senaste versionen för armv7)
