@@ -1,0 +1,47 @@
+title: Mjuk diskant
+description: >-
+  Experimentell, utan mätning. Som Glasvägg (höger kanal −0,5 dB och −2 dB över
+  4 kHz) plus en lätt sänkning av det "skräniga" området på båda kanalerna:
+  −1,5 dB runt 3,5 kHz och −1 dB över 8 kHz (cymbaler och hihat).
+  Bara sänkningar.
+filters:
+  skran:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 3500
+      gain: -1.5
+      q: 1.2
+  topp:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 8000
+      gain: -1.0
+      q: 0.7
+  hoger_niva:
+    type: Gain
+    parameters:
+      gain: -0.5
+  hoger_diskant:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 4000
+      gain: -2.0
+      q: 0.7
+  dither:
+    type: Dither
+    parameters:
+      type: Shibata441
+      bits: 16
+pipeline:
+  - type: Filter
+    channels: [0, 1]
+    names: [skran, topp]
+  - type: Filter
+    channels: [1]
+    names: [hoger_niva, hoger_diskant]
+  - type: Filter
+    channels: [0, 1]
+    names: [dither]

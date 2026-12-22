@@ -39,6 +39,7 @@ Med DSP:              Shairport Sync → hw:Loopback,0 ⇢ hw:Loopback,1 → Cam
 | `config/camilladsp/stram.yml` | Experimentell, utan mätning: −3 dB vid 50 Hz (Q 1,4) och lowshelf −2 dB under 120 Hz. Bara sänkningar |
 | `config/camilladsp/klarhet.yml` | Experimentell: −2 dB vid 250 Hz (gröt), +1,5 dB vid 3 kHz (närvaro), −2 dB marginal |
 | `config/camilladsp/glas.yml` | Experimentell, bara höger kanal: −0,5 dB och highshelf −2 dB över 4 kHz mot glasväggens reflex |
+| `config/camilladsp/mjuk.yml` | Glasvägg plus −1,5 dB vid 3,5 kHz och −1 dB över 8 kHz på båda kanalerna, mot skrän i trummor och hihat |
 | `config/camilladsp/kombo.yml` | Stram bas + Klarhet på båda kanalerna och Glasvägg på höger |
 | `config/camilladsp/rum.yml` | Rumskorrigering. Fyra sänkningar som fylls i efter mätningen (alla står på 0 dB nu) |
 | `web/camilladsp.service` | systemd-tjänst. Websocket på port 1234, bara localhost |
