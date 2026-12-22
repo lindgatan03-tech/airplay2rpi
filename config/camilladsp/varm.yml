@@ -1,0 +1,65 @@
+title: Varm
+description: >-
+  Experimentell, utan mätning. Mjukare än Mjuk och klar: −2,5 dB brett runt
+  3 kHz (hård elgitarr, hihat) och −1,5 dB över 8 kHz. Pianots anslag kvar
+  (+1 dB vid 1 kHz) och bara −1 dB vid 250 Hz, så att mansröster behåller
+  sin kropp. Glasvägg på höger kanal. −1 dB marginal före förstärkningen.
+filters:
+  marginal:
+    type: Gain
+    parameters:
+      gain: -1.0
+  grot:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 250
+      gain: -1.0
+      q: 1.0
+  anslag:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 1000
+      gain: 1.0
+      q: 1.2
+  skran:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 3000
+      gain: -2.5
+      q: 0.9
+  topp:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 8000
+      gain: -1.5
+      q: 0.7
+  hoger_niva:
+    type: Gain
+    parameters:
+      gain: -0.5
+  hoger_diskant:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 4000
+      gain: -2.0
+      q: 0.7
+  dither:
+    type: Dither
+    parameters:
+      type: Shibata441
+      bits: 16
+pipeline:
+  - type: Filter
+    channels: [0, 1]
+    names: [marginal, grot, anslag, skran, topp]
+  - type: Filter
+    channels: [1]
+    names: [hoger_niva, hoger_diskant]
+  - type: Filter
+    channels: [0, 1]
+    names: [dither]

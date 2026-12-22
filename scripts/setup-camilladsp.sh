@@ -45,4 +45,4 @@ echo
 echo "Klart. Inget är ändrat i ljudvägen ännu."
 echo "Slå på DSP:           ./scripts/switch-output.sh dsp"
 echo "Tillbaka bitperfekt:  ./scripts/switch-output.sh optical"
-echo "Byt förinställning:   ./scripts/dsp-preset.sh neutral|kvall|stram|klarhet|glas|mjuk|piano|kombo|rum"
+echo "Byt förinställning:   ./scripts/dsp-preset.sh neutral|kvall|stram|klarhet|glas|mjuk|piano|varm|kombo|rum"
