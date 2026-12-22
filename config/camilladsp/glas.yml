@@ -1,0 +1,30 @@
+title: Glasvägg
+description: >-
+  Experimentell, utan mätning. Bara höger kanal: glasväggen bredvid höger
+  högtalare gör den sidan ljusare och starkare. Diskanten över ca 4 kHz sänks
+  2 dB och hela kanalen 0,5 dB, så att mittbilden hamnar i mitten igen.
+  Vänster kanal är orörd.
+filters:
+  hoger_niva:
+    type: Gain
+    parameters:
+      gain: -0.5
+  hoger_diskant:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 4000
+      gain: -2.0
+      q: 0.7
+  dither:
+    type: Dither
+    parameters:
+      type: Shibata441
+      bits: 16
+pipeline:
+  - type: Filter
+    channels: [1]
+    names: [hoger_niva, hoger_diskant]
+  - type: Filter
+    channels: [0, 1]
+    names: [dither]

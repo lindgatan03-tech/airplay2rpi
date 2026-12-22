@@ -1,5 +1,5 @@
 #!/bin/bash
-# Byter CamillaDSP-förinställning: ./scripts/dsp-preset.sh neutral|kvall|rum
+# Byter CamillaDSP-förinställning: ./scripts/dsp-preset.sh neutral|kvall|stram|klarhet|glas|kombo|rum
 set -euo pipefail
 name="${1:-}"
 f="/etc/camilladsp/$name.yml"

@@ -36,8 +36,23 @@ Med DSP:              Shairport Sync → hw:Loopback,0 ⇢ hw:Loopback,1 → Cam
 | `config/camilladsp/_devices.yml` | Gemensam enhetsdel (loopback in, UCA202 ut, 44,1 kHz, S16_LE) |
 | `config/camilladsp/neutral.yml` | Ingen ändring, för jämförelse |
 | `config/camilladsp/kvall.yml` | Låg volym: lowshelf +5 dB vid 100 Hz, highshelf +2 dB vid 8 kHz, −6 dB marginal |
+| `config/camilladsp/stram.yml` | Experimentell, utan mätning: −3 dB vid 50 Hz (Q 1,4) och lowshelf −2 dB under 120 Hz. Bara sänkningar |
+| `config/camilladsp/klarhet.yml` | Experimentell: −2 dB vid 250 Hz (gröt), +1,5 dB vid 3 kHz (närvaro), −2 dB marginal |
+| `config/camilladsp/glas.yml` | Experimentell, bara höger kanal: −0,5 dB och highshelf −2 dB över 4 kHz mot glasväggens reflex |
+| `config/camilladsp/kombo.yml` | Stram bas + Klarhet på båda kanalerna och Glasvägg på höger |
 | `config/camilladsp/rum.yml` | Rumskorrigering. Fyra sänkningar som fylls i efter mätningen (alla står på 0 dB nu) |
 | `web/camilladsp.service` | systemd-tjänst. Websocket på port 1234, bara localhost |
+
+## Experimentella förinställningar utan mätning (22 december 2026)
+
+Utan mätmikrofon går det inte att hitta rummets exakta toppar, så de här är breda och försiktiga (högst 3 dB). Målet är en tydligare ljudbild: mindre basmatta, mindre gröt i nedre mellanregistret och mindre ljus höger sida från glasväggen. Alla är kontrollerade med `camilladsp --check` (CamillaDSP 4.1).
+
+Så jämför du:
+
+1. Samma låt och samma volym. Förinställningar med sänkningar låter tystare, och det som är starkare låter nästan alltid "bättre". Höj NAD:en 1–2 dB för Stram bas.
+2. Byt med `./scripts/dsp-preset.sh <namn>` och lyssna 1–2 minuter per läge, med Neutral emellan.
+3. Lyssna efter: hörs sången som en punkt i mitten? Hörs enskilda instrument? Är basen fast eller dånig?
+4. Prova i ordningen glas, klarhet, stram och sist kombo.
 
 ## Steg
 
