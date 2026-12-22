@@ -10,7 +10,7 @@ sudo usermod -aG dialout "$USER"
 # Behåll egna källnamn om config.json redan finns
 sudo mkdir -p /opt/nad-web/static
 [ -f /opt/nad-web/config.json ] || sudo install -m 0644 "$REPO/web/config.json" /opt/nad-web/config.json
-sudo install -m 0644 "$REPO/web/app.py" "$REPO/web/nadlib.py" "$REPO/web/metadata.py" /opt/nad-web/
+sudo install -m 0644 "$REPO/web/app.py" "$REPO/web/nadlib.py" "$REPO/web/metadata.py" "$REPO/web/dsp.py" /opt/nad-web/
 sudo install -m 0644 "$REPO/web/static/"* /opt/nad-web/static/
 
 # Låsfilen delas av webbservern och nad.py (Shairport Sync)

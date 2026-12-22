@@ -4,6 +4,7 @@ import json, os, re, threading, time
 from flask import Flask, Response, jsonify, request, send_from_directory
 from nadlib import NAD
 import metadata
+import dsp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = json.load(open(os.path.join(HERE, 'config.json'), encoding='utf-8'))
@@ -161,6 +162,22 @@ def setting():
             v = nad.get(key)
         _poke.set()
         return jsonify({'ok': True, 'value': (v or '').strip()})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.get('/api/dsp')
+def dsp_state():
+    return jsonify(dsp.state())
+
+
+@app.post('/api/dsp')
+def dsp_set():
+    data = request.get_json(silent=True) or {}
+    try:
+        return jsonify(dsp.set_preset(data.get('preset')))
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
 

@@ -88,6 +88,8 @@
   .src.active { background: var(--accent); border-color: var(--accent); color: #1b1206; }
   .src:active { transform: scale(.96); }
 
+  .dsp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .dsp-note { color: var(--muted); font-size: 13px; margin-top: 10px; }
   .mode-row { display: flex; align-items: center; gap: 12px; }
   .mode-name { flex: 1; text-align: center; font-size: 18px; font-weight: 600; }
   .small { width: 46px; height: 46px; font-size: 22px; }
@@ -195,6 +197,12 @@
     </div>
   </section>
 
+  <section class="card hidden" id="dspCard">
+    <div class="label"><span>Ljudprofil (AirPlay)</span><span id="dspName"></span></div>
+    <div class="dsp-grid" id="dspList"></div>
+    <div class="dsp-note" id="dspNote"></div>
+  </section>
+
   <section class="card" id="setCard">
     <button class="set-head" id="setToggle">
       <span>Inställningar</span><span class="chev" id="setChev">›</span>
@@ -272,7 +280,7 @@ function render() {
   const v = parseFloat(st.Volume);
   if (!dragging && !isNaN(v)) setVolUI(v);
 
-  document.querySelectorAll('.src').forEach(b => b.classList.toggle('active', b.dataset.id === String(st.Source)));
+  document.querySelectorAll('#sources .src').forEach(b => b.classList.toggle('active', b.dataset.id === String(st.Source)));
   $('srcName').textContent = on ? srcName(st.Source) : '';
 
   $('modeCard').classList.toggle('hidden', st.ListeningMode == null);
@@ -381,6 +389,36 @@ async function loadSettings() {
   } catch (e) { list.innerHTML = `<div class="note">Kunde inte läsa inställningar: ${e.message}</div>`; }
 }
 
+let dsp = null;
+function renderDsp() {
+  if (!dsp || !dsp.installed) { $('dspCard').classList.add('hidden'); return; }
+  $('dspCard').classList.remove('hidden');
+  $('dspName').textContent = dsp.title || '';
+  $('dspNote').textContent = dsp.running
+    ? 'Gäller bara AirPlay. Apple TV påverkas inte.'
+    : 'DSP är avstängt – AirPlay spelar bitperfekt. Valet gäller när DSP slås på.';
+  document.querySelectorAll('#dspList .src').forEach(b =>
+    b.classList.toggle('active', b.dataset.name === dsp.preset));
+}
+async function loadDsp() {
+  try {
+    const fresh = await api('/api/dsp');
+    const changed = !dsp || JSON.stringify(fresh.presets) !== JSON.stringify(dsp.presets);
+    dsp = fresh;
+    if (changed) {
+      $('dspList').innerHTML = dsp.presets.map(p =>
+        `<button class="src" data-name="${p.name}">${p.title}</button>`).join('');
+      document.querySelectorAll('#dspList .src').forEach(b => b.onclick = async () => {
+        const prev = dsp.preset; dsp.preset = b.dataset.name; renderDsp();
+        try { dsp = await api('/api/dsp', {preset: b.dataset.name}); }
+        catch (e) { dsp.preset = prev; toast('Kunde inte byta profil: ' + e.message); }
+        renderDsp();
+      });
+    }
+    renderDsp();
+  } catch (e) { /* äldre Pi utan DSP: kortet förblir dolt */ }
+}
+
 function startPolling() { clearInterval(pollTimer); pollTimer = setInterval(() => { refresh(); refreshNowPlaying(); }, 3000); refresh(); refreshNowPlaying(); }
 
 async function init() {
@@ -391,7 +429,7 @@ async function init() {
 
   $('sources').innerHTML = cfg.sources.map(x =>
     `<button class="src" data-id="${x.id}">${x.name}</button>`).join('');
-  document.querySelectorAll('.src').forEach(b =>
+  document.querySelectorAll('#sources .src').forEach(b =>
     b.onclick = () => { st.Source = b.dataset.id; render(); send({cmd: 'Main.Source=' + b.dataset.id}); });
 
   $('powerBtn').onclick = () => send({cmd: 'Main.Power=' + (st.Power === 'On' ? 'Off' : 'On')});
@@ -440,7 +478,8 @@ async function init() {
   }, {passive: false});
   document.addEventListener('gesturestart', e => e.preventDefault());
 
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); loadDsp(); } });
+  loadDsp(); setInterval(loadDsp, 15000);
   startPolling();
 }
 init().catch(e => { $('summary').textContent = 'Fel: ' + e.message; $('dot').className = 'dot err'; });

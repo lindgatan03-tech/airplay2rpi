@@ -1,6 +1,6 @@
 # Överlämning: airplay2rpi och NAD T737
 
-**Status 21 december 2026: projektet är pausat.** Allt i drift fungerar. Kvar är rummets akustik, rumskorrigering (CamillaDSP, ej provad), `airplay_volume` och grammofonen, se Öppna punkter.
+**Status 22 december 2026:** allt i drift fungerar. AirPlay går via CamillaDSP med ljudprofilen **Varm**, vald efter lyssningstest, och profilen kan bytas i appen och HA. Kvar är rummets akustik, en eventuell mätning, `airplay_volume` och grammofonen, se Öppna punkter.
 
 En Raspberry Pi 2 gör NAD T737-receivern till en AirPlay 2-mottagare med RS232-styrning, mobilapp och automatisk start från Apple TV via HDMI-CEC. Allt fungerar per 17 december. Dokumentet sammanfattar hur allt hänger ihop, så att arbetet kan fortsätta utan att läsa hela historiken.
 
@@ -31,9 +31,11 @@ Raspberry Pi OS Lite 32-bit (Trixie), kernel 6.18. All egen kod finns i repot oc
 | Tjänst eller fil | Plats på Pi:n | Gör |
 | --- | --- | --- |
 | shairport-sync 5.6.3 + nqptp | byggda från källkod | AirPlay 2. Byggs med `--with-metadata` för låtinformation (`scripts/enable-metadata.sh`) |
-| `/etc/shairport-sync.conf` |  | Ut på `hw:CARD=CODEC`. Kör `nad.py on` före aktivt läge och vid varje uppspelningsstart, `nad.py off` efter 300 s. `wait_for_completion = "no"` |
+| `/etc/shairport-sync.conf` |  | DSP-läge (sedan 22 dec): ut på `hw:Loopback,0`. Bitperfekt läge: ut på `hw:CARD=CODEC`. Kör `nad.py on` före aktivt läge och vid varje uppspelningsstart, `nad.py off` efter 300 s. `wait_for_completion = "no"` |
 | `nad.py` | `/usr/local/bin/` | `on`, `off`, `status`. Läser config.json varje gång |
 | nad-web (`app.py`, `nadlib.py`, `metadata.py`) | `/opt/nad-web/` | Mobilapp och REST-API på port 8080. Läser av NAD:en varannan sekund i bakgrunden och svarar från minnet. Läser låtinformation från `/tmp/shairport-sync-metadata` och visar den på `/api/nowplaying` och `/api/cover` |
+| camilladsp 4.1.3 | `/usr/local/bin/`, profiler i `/etc/camilladsp/` | Läser loopback, filtrerar och spelar ut på UCA202. Aktiv profil = länken `active.yml` (Varm). Websocket på `localhost:1234` |
+| nad-web: `dsp.py` | `/opt/nad-web/` | `GET/POST /api/dsp`: lista och byt ljudprofil utan avbrott |
 | nad-cec (`cec_watch.py`) | `/opt/nad-web/` | Läser TV:ns ström via CEC var 3:e sekund och skriver `/run/nad-tv-state.json` |
 | `config.json` | `/opt/nad-web/` | Alla inställningar, se nedan |
 | Lås | `/run/lock/nad-serial.lock` | Delas av alla program som pratar med serieporten |
@@ -122,8 +124,16 @@ curl -s localhost:8080/api/metadata-codes   # vilka metadatakoder iPhonen skicka
 cd ~/airplay2rpi && git pull
 sudo cp scripts/nad.py /usr/local/bin/nad.py
 sudo cp web/app.py web/cec_watch.py web/nadlib.py web/metadata.py /opt/nad-web/
+sudo cp web/dsp.py /opt/nad-web/
 sudo cp web/static/* /opt/nad-web/static/
 sudo systemctl restart nad-web nad-cec shairport-sync
+
+# Ljudprofiler (CamillaDSP)
+./scripts/dsp-preset.sh varm            # byt profil från skalet (eller i appen)
+readlink /etc/camilladsp/active.yml     # vilken profil är aktiv
+./scripts/switch-output.sh optical      # tillbaka till bitperfekt
+./scripts/switch-output.sh dsp          # DSP på igen
+journalctl -u camilladsp -n 20 --no-pager
 
 # Stäng av säkert innan strömmen dras
 sudo shutdown -h now
@@ -134,8 +144,9 @@ sudo shutdown -h now
 - [x] Officiell Pi-adapter behövs inte: IKEA-laddarens USB-C-utgång ensam ger 0x0 i `vcgencmd get_throttled`.
 - [x] Större högtalare: Audio Pro Stage 5 på plats (16 december 2026).
 - [x] Fronterna står på Large och Subwoofer på Off (kontrollerat 17 december 2026).
-- [ ] Rummet först (pausat 21 december 2026). En glasvägg till höger om höger högtalare ger en stark reflex som suddar ut instrumenten. I tur och ordning: vinkla in båda högtalarna mer (mot en punkt strax framför lyssnaren), flytta uppställningen bort från glaset, sätt en gardin vid reflexpunkten (hitta den med en spegel) och sänk höger kanal 0,5–1 dB bara som sista utväg. Prova också att ta bort eller täcka glasbordet, Tone defeat på och exakt symmetri.
-- [ ] Rumskorrigering (pausad 21 december 2026): CamillaDSP ligger i grenen `camilladsp` med plan i `docs/camilladsp.md`, men är inte provad på Pi:n. Boya BY-CIP fungerar inte med YPAO-mikrofonen, som har en 2-polig kontakt (TS). Nästa steg: ett USB-ljudkort med separat mikrofoningång, eller en USB-mätmikrofon (UMIK-1/2) med kalibreringsfil.
+- [ ] Rummets akustik. Läget 22 december: liksidig triangel, inåtvinkling ca 30°, polhattarna på ena högtalaren flyttade enligt en bild från Rehifi (batteritest av polariteten återstår). En glasvägg till höger om höger högtalare ger en stark reflex som suddar ut instrumenten. I tur och ordning: vinkla in båda högtalarna mer (mot en punkt strax framför lyssnaren), flytta uppställningen bort från glaset, sätt en gardin vid reflexpunkten (hitta den med en spegel) och sänk höger kanal 0,5–1 dB bara som sista utväg. Prova också att ta bort eller täcka glasbordet, Tone defeat på och exakt symmetri.
+- [x] DSP och ljudprofiler (22 december 2026): CamillaDSP i drift med profilen Varm efter lyssningstest (Norah Jones, Tracy Chapman, Diana Krall, Pink Floyd, Dire Straits, Eagles). Byte av profil i appen och i HA (`select.airplay_ljudprofil`). Se `docs/camilladsp.md`.
+- [ ] Rumskorrigering efter mätning (valfritt): Boya BY-CIP fungerar inte med YPAO-mikrofonen (2-polig TS-kontakt). Behövs ett USB-ljudkort med separat mikrofoningång eller en USB-mätmikrofon (UMIK-1/2).
 - [ ] Justera `airplay_volume` med de nya högtalarna. Med UCA202 ligger lyssningsnivån ofta runt −10 dB.
 - [ ] Grammofon på en ledig källa (3–5). Gammal skivspelare, så ett MM-phono-steg behövs troligen.
 - [x] Home Assistant: ATV- och Airplay-status på dashboarden via REST-API:t.

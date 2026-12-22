@@ -36,6 +36,8 @@ for f in "$REPO"/config/camilladsp/[a-z]*.yml; do
   camilladsp --check "/etc/camilladsp/$name" >/dev/null && echo "  $name: ok" || { echo "  $name: FEL"; exit 1; }
 done
 [ -e /etc/camilladsp/active.yml ] || sudo ln -s /etc/camilladsp/neutral.yml /etc/camilladsp/active.yml
+# Webbappen (nad-web, samma användare) byter profil genom att peka om active.yml
+sudo chown "$USER" /etc/camilladsp
 
 # 4. Tjänsten installeras men startas inte – det gör switch-output.sh dsp
 sed "s/__USER__/$USER/" "$REPO/web/camilladsp.service" | sudo tee /etc/systemd/system/camilladsp.service >/dev/null

@@ -98,16 +98,61 @@ Omslaget i HA hämtas av webbläsaren direkt från Pi:n via Tailscale-adressen (
 
 Ingen MQTT behövs. Metadata från Apple TV går inte den här vägen; den kommer direkt till Home Assistant via Apple TV-integrationen.
 
-## Equalizer och rumskorrigering (CamillaDSP, under test)
+## Equalizer och ljudprofiler (CamillaDSP)
 
-Valfritt DSP-läge för AirPlay: Shairport Sync → ALSA-loopback → CamillaDSP → UCA202. Förinställningarna Neutral, Kväll och Rumskorrigering (efter mätning med REW). Plan, steg och risker: [docs/camilladsp.md](docs/camilladsp.md).
+DSP-läge för AirPlay: Shairport Sync → ALSA-loopback → CamillaDSP → UCA202. I drift sedan 22 december 2026 med profilen **Varm**, vald efter lyssningstest. Apple TV går direkt till NAD:en och påverkas inte. Plan, profiler, lyssningstest och risker: [docs/camilladsp.md](docs/camilladsp.md).
 
 ```bash
 ./scripts/setup-camilladsp.sh        # installerar, ändrar inget i ljudvägen
 ./scripts/switch-output.sh dsp       # DSP på
-./scripts/dsp-preset.sh kvall        # byt förinställning
+./scripts/dsp-preset.sh varm         # byt profil från skalet
 ./scripts/switch-output.sh optical   # tillbaka till bitperfekt
 ```
+
+Profilerna: Varm, Neutral (ingen ändring), Kväll (loudness), Mjuk och klar, Mjuk diskant, Glasvägg, Klarhet, Stram bas, Kombination och Rumskorrigering (tom tills mätning).
+
+### Byta profil från appen och Home Assistant
+
+Appen har kortet *Ljudprofil (AirPlay)* med en knapp per profil. Byte sker utan avbrott: webbappen pekar om `/etc/camilladsp/active.yml` och ber CamillaDSP läsa om filen via websocket (`localhost:1234`, kommandot `Reload`). Valet ligger kvar efter omstart.
+
+- `GET /api/dsp`: `running` (DSP på), `preset` (t.ex. `varm`), `title` (`Varm`) och `presets` (namn och titel)
+- `POST /api/dsp {"preset": "varm"}` byter. Både namn och titel fungerar
+
+Home Assistant (lägg i `configuration.yaml`, starta om HA). Ger `select.airplay_ljudprofil` att lägga på Media-sidan:
+
+```yaml
+rest:
+  - resource: http://<pi-ip>:8080/api/dsp
+    scan_interval: 60
+    sensor:
+      - name: "AirPlay ljudprofil"
+        unique_id: airplay2rpi_dsp
+        value_template: "{{ value_json.title }}"
+        json_attributes: [running, preset, presets]
+
+rest_command:
+  airplay_ljudprofil:
+    url: http://<pi-ip>:8080/api/dsp
+    method: POST
+    content_type: application/json
+    payload: '{"preset": "{{ preset }}"}'
+
+template:
+  - select:
+      - name: "AirPlay ljudprofil"
+        unique_id: airplay2rpi_dsp_select
+        state: "{{ states('sensor.airplay_ljudprofil') }}"
+        options: "{{ (state_attr('sensor.airplay_ljudprofil', 'presets') or []) | map(attribute='title') | list }}"
+        select_option:
+          - action: rest_command.airplay_ljudprofil
+            data:
+              preset: "{{ option }}"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.airplay_ljudprofil
+```
+
+Lägg den sedan som ett kort, t.ex. `type: tile`, `entity: select.airplay_ljudprofil`, med `features: [{type: select-options}]`.
 
 ## TV-automatik via HDMI-CEC
 
@@ -189,4 +234,4 @@ Används inte längre: Pi:n sitter nu direkt i TV:n för CEC, och de raderna må
 | `config/camilladsp/` | Förinställningar för CamillaDSP |
 | `scripts/enable-metadata.sh` | Bygger om Shairport Sync med metadata och slår på låtinformationen |
 | `scripts/setup-nad-cec.sh` | Installerar TV-automatiken via HDMI-CEC |
-| `web/` | Webbserver (Flask), sida, `metadata.py` (låtinformation) och `config.json` |
+| `web/` | Webbserver (Flask), sida, `metadata.py` (låtinformation), `dsp.py` (ljudprofiler) och `config.json` |

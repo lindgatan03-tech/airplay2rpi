@@ -1,8 +1,8 @@
 # Equalizer och rumskorrigering med CamillaDSP (gren `camilladsp`)
 
-**Pausad 21 december 2026, inte provad på Pi:n.** Rummets akustik (glasväggen vid höger högtalare) ska åtgärdas först, se Öppna punkter i `docs/overlamning.md`.
+**I drift sedan 22 december 2026** med profilen Varm. Grenen är ihopslagen med `main`.
 
-Plan för att lägga en equalizer och rumskorrigering mellan Shairport Sync och UCA202, för AirPlay till NAD T737 med Audio Pro Stage 5. Allt ligger i grenen `camilladsp` tills det är provat. `main` är oförändrad.
+Plan för att lägga en equalizer och rumskorrigering mellan Shairport Sync och UCA202, för AirPlay till NAD T737 med Audio Pro Stage 5. Ihopslagen med `main` 22 december 2026 efter lyssningstest.
 
 ## Varför
 
@@ -101,15 +101,15 @@ Begränsning: YPAO-mikrofonen har ingen kalibreringsfil. Den mäter tillräcklig
 - Jämför `neutral` och `rum` med samma låtar och samma volym.
 - Mät gärna en gång till med `rum` aktiv för att se att topparna har försvunnit.
 
-### 4. Styra från appen och HA (efter steg 1–3)
+### 4. Styra från appen och HA (klart 22 december 2026)
 
-- Ett nytt API i webbappen: `GET /api/dsp` listar förinställningar och vilken som är aktiv, `POST /api/dsp {"preset": "kvall"}` byter.
-- I appen kommer en rad med knappar (Neutral, Kväll, Rum). I HA blir det en `select` eller knappar på Media-sidan.
-- Byte sker via CamillaDSP:s websocket (localhost:1234) utan omstart och utan avbrott. Görs när förinställningarna har satt sig.
+- `GET /api/dsp` listar profilerna och vilken som är aktiv, `POST /api/dsp {"preset": "varm"}` byter (`web/dsp.py`).
+- Appen har kortet *Ljudprofil (AirPlay)* med en knapp per profil. HA får `select.airplay_ljudprofil`, YAML i README.
+- Byte sker via CamillaDSP:s websocket (localhost:1234, `Reload`) utan omstart och utan avbrott. `setup-camilladsp.sh` ger användaren skrivrätt i `/etc/camilladsp` så att webbappen kan peka om `active.yml`.
 
-### 5. In i `main`
+### 5. In i `main` (klart 22 december 2026)
 
-Grenen slås ihop först när steg 1–3 fungerar, Pi:n mår bra (`throttled=0x0`, ingen hackighet) och det låter bättre. Fram till dess gäller `main`, och Pi:n kan alltid gå tillbaka:
+Grenen slogs ihop när steg 1 och 3 fungerade och ljudet blev bättre (steg 2, mätningen, är inte gjord). Kravet var att steg 1–3 fungerar, Pi:n mår bra (`throttled=0x0`, ingen hackighet) och det låter bättre. Fram till dess gäller `main`, och Pi:n kan alltid gå tillbaka:
 
 ```bash
 ./scripts/switch-output.sh optical      # bitperfekt igen, CamillaDSP stoppas
